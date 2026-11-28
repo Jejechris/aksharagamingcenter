@@ -202,6 +202,7 @@ export async function uploadCustomCoverImage(params: {
 export async function renderAndHostBatchCover(params: {
   id: string;
   title: string;
+  seoTitle?: string;
   platform: string;
   category?: string;
   priceIdr: number;
@@ -252,27 +253,38 @@ export async function renderAndHostBatchCover(params: {
     }
   } catch {}
 
+  let artImg: HTMLImageElement | null = null;
   if (params.customArtworkUrl?.trim()) {
     const trimmed = params.customArtworkUrl.trim();
-    selectedArtworkUrl = trimmed;
-    artworkSrc =
+    const customProxy =
       trimmed.startsWith("/api/") || trimmed.startsWith("data:")
         ? trimmed
         : `/api/image-proxy?url=${encodeURIComponent(trimmed)}`;
-  } else {
-    // Prioritaskan Box Art 1:1 / Official Library Poster agar proporsinya mengisi penuh seperti gaya Wukong/Minecraft
-    const preferred =
-      artworkCandidates.find((c) => /box\s*art/i.test(c.label)) ||
-      artworkCandidates.find((c) => /library\s*poster|poster/i.test(c.label)) ||
-      artworkCandidates.find((c) => /capsule|hero/i.test(c.label)) ||
-      artworkCandidates[0];
-    if (preferred) {
-      selectedArtworkUrl = preferred.rawUrl;
-      artworkSrc = preferred.proxyUrl;
+    artImg = await loadImageSafe(customProxy);
+    if (artImg) {
+      selectedArtworkUrl = trimmed;
+      artworkSrc = customProxy;
     }
   }
 
-  const artImg = await loadImageSafe(artworkSrc);
+  if (!artImg && artworkCandidates.length > 0) {
+    // Urutkan prioritas Box Art / Poster -> Capsule -> Screenshot -> Hero, dan coba fallback bila ada URL 404
+    const prioritized = [
+      ...artworkCandidates.filter((c) => /box\s*art|library\s*poster|poster/i.test(c.label)),
+      ...artworkCandidates.filter((c) => /capsule|store\s*cover|header/i.test(c.label)),
+      ...artworkCandidates.filter((c) => !/box\s*art|library\s*poster|poster|capsule|store\s*cover|header/i.test(c.label)),
+    ];
+    for (const cand of prioritized) {
+      const loaded = await loadImageSafe(cand.proxyUrl);
+      if (loaded) {
+        artImg = loaded;
+        selectedArtworkUrl = cand.rawUrl;
+        artworkSrc = cand.proxyUrl;
+        break;
+      }
+    }
+  }
+
   const frameColor =
     params.customFrameColor?.trim() ||
     (preferCuratedColor || !artImg
@@ -288,12 +300,14 @@ export async function renderAndHostBatchCover(params: {
   ctx.fillStyle = frameColor;
   ctx.fillRect(0, 0, 1080, 1080);
 
-  // 2. Top Header Title (x=54, y=64) — Format konsisten dengan Judul Shopee Mass Upload: "Judul Game (Platform) - Private / CD-Key"
-  const topTitle = formatCleanShopeeTitle({
-    title: params.title,
-    platform: params.platform,
-    category: params.category,
-  });
+  // 2. Top Header Title (x=54, y=64) — Selalu ikuti Judul SEO Shopee jika sudah diedit user!
+  const topTitle =
+    (params.seoTitle || "").trim() ||
+    formatCleanShopeeTitle({
+      title: params.title,
+      platform: params.platform,
+      category: params.category,
+    });
 
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "left";

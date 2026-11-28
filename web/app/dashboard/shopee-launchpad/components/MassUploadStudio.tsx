@@ -41,6 +41,7 @@ interface MassUploadRow extends ShopeeMassProductInput {
   selected: boolean;
   cogs_net_idr: number;
   preview_thumb_data?: string;
+  rendered_seo_title?: string;
   has_artwork?: boolean;
   artwork_candidates?: ArtworkCandidate[];
   selected_artwork_url?: string;
@@ -246,12 +247,14 @@ export default function MassUploadStudio() {
 
       // 2. Render & Host Cover unik per produk
       let missedArtworkCount = 0;
+      let failedHostCount = 0;
       for (let i = 0; i < selectedRows.length; i++) {
         const target = selectedRows[i];
         try {
           const rendered = await renderAndHostBatchCover({
             id: target.id,
             title: target.title,
+            seoTitle: target.seo_title,
             platform: target.platform,
             category: target.category_type,
             priceIdr: target.price_idr,
@@ -269,6 +272,7 @@ export default function MassUploadStudio() {
                     cover_image_url: rendered.publicUrl,
                     image_1_url: rulesRes.publicUrl,
                     preview_thumb_data: rendered.previewDataUrl,
+                    rendered_seo_title: target.seo_title,
                     has_artwork: rendered.hasArtwork,
                     artwork_candidates: rendered.artworkCandidates,
                     selected_artwork_url: rendered.selectedArtworkUrl,
@@ -278,12 +282,18 @@ export default function MassUploadStudio() {
             )
           );
         } catch (err) {
+          failedHostCount++;
           console.warn("Failed rendering cover for", target.title, err);
         }
         setRenderProgress({ done: i + 2, total: selectedRows.length + 1 });
       }
 
-      if (missedArtworkCount > 0) {
+      if (failedHostCount > 0) {
+        showToast(
+          `⚠️ ${failedHostCount} cover gagal di-host ke server media. Cek koneksi/database atau coba render ulang.`,
+          "error"
+        );
+      } else if (missedArtworkCount > 0) {
         showToast(
           `⚠️ ${selectedRows.length} Cover selesai, namun ${missedArtworkCount} game belum ketemu artwork-nya. Klik thumbnail untuk pilih gambar manual.`,
           "error"
@@ -329,6 +339,7 @@ export default function MassUploadStudio() {
       const rendered = await renderAndHostBatchCover({
         id: target.id,
         title: target.title,
+        seoTitle: target.seo_title,
         platform: target.platform,
         category: target.category_type,
         priceIdr: target.price_idr,
@@ -345,6 +356,7 @@ export default function MassUploadStudio() {
                 cover_image_url: rendered.publicUrl,
                 image_1_url: currentRulesUrl,
                 preview_thumb_data: rendered.previewDataUrl,
+                rendered_seo_title: target.seo_title,
                 has_artwork: rendered.hasArtwork,
                 artwork_candidates:
                   rendered.artworkCandidates.length > 0
@@ -356,7 +368,7 @@ export default function MassUploadStudio() {
             : row
         )
       );
-      showToast(`✅ Cover "${target.title}" berhasil di-render ulang!`);
+      showToast(`✅ Cover "${target.seo_title || target.title}" berhasil di-render ulang!`);
     } catch (err: any) {
       showToast(err?.message || "Gagal render ulang cover.", "error");
     } finally {
@@ -851,6 +863,16 @@ export default function MassUploadStudio() {
                           )
                         )
                       }
+                      onBlur={() => {
+                        if (
+                          row.cover_image_url &&
+                          row.rendered_seo_title &&
+                          row.rendered_seo_title !== row.seo_title &&
+                          !isRenderingSingle
+                        ) {
+                          handleRenderSingleCover(row.id);
+                        }
+                      }}
                       className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900"
                     />
                   </div>
@@ -1014,10 +1036,32 @@ export default function MassUploadStudio() {
                               )
                             )
                           }
+                          onBlur={() => {
+                            if (
+                              row.cover_image_url &&
+                              row.rendered_seo_title &&
+                              row.rendered_seo_title !== row.seo_title &&
+                              !isRenderingSingle
+                            ) {
+                              handleRenderSingleCover(row.id);
+                            }
+                          }}
                           className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500"
                         />
                         <div className="text-[10px] text-slate-400 mt-0.5 font-mono flex flex-wrap items-center gap-1.5">
                           <span>{row.title} ({row.seo_title.length}/120 char)</span>
+                          {row.cover_image_url &&
+                            row.rendered_seo_title &&
+                            row.rendered_seo_title !== row.seo_title && (
+                              <button
+                                type="button"
+                                disabled={isRenderingSingle}
+                                onClick={() => handleRenderSingleCover(row.id)}
+                                className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold hover:bg-indigo-100 cursor-pointer"
+                              >
+                                🔄 Sync Judul Cover
+                              </button>
+                            )}
                           {row.haki_risk_reason && (
                             <span
                               title={row.haki_risk_reason}
@@ -1204,8 +1248,37 @@ export default function MassUploadStudio() {
                 )}
               </div>
 
-              {/* Right Column: Artwork Picker, Frame Color & Custom Upload */}
+              {/* Right Column: Judul Cover, Artwork Picker, Frame Color & Custom Upload */}
               <div className="md:col-span-5 space-y-4">
+                <div className="space-y-1.5 pb-2 border-b border-slate-100">
+                  <label className="text-[11px] font-bold text-slate-700 block">
+                    Judul di Cover &amp; SEO Shopee
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={previewRow.seo_title}
+                      maxLength={120}
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          prev.map((r) =>
+                            r.id === previewRow.id ? { ...r, seo_title: e.target.value } : r
+                          )
+                        )
+                      }
+                      className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      disabled={isRenderingSingle}
+                      onClick={() => handleRenderSingleCover(previewRow.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold shrink-0 disabled:opacity-40 cursor-pointer"
+                    >
+                      Terapkan
+                    </button>
+                  </div>
+                </div>
+
                 <div className="space-y-1.5 pb-2 border-b border-slate-100">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700">

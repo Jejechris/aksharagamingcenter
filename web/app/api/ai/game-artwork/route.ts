@@ -22,15 +22,36 @@ function toProxyUrl(rawUrl: string): string {
 }
 
 /**
- * Pembersih kata kunci pencarian agar akurat di Steam & multi-store
+ * Pembersih kata kunci pencarian agar akurat di Steam & multi-store.
+ * Menghapus prefiks seller seperti "Instant -", "Fast Delivery", "0h Fresh", dll.
  */
 function cleanSearchTerm(term: string): string {
   return term
-    .replace(/\(.*?\)/g, "") // Hapus isi kurung seperti (PC), (Steam), (Full Access)
-    .replace(/account|full access|edition|standard|enhanced|global|key|in-game asset|steam trade|original|murah/gi, "")
-    .replace(/[:•\-_/]/g, " ")
+    .replace(/\[.*?\]/g, " ")
+    .replace(/\(.*?\)/g, " ")
+    .replace(
+      /\b(?:instant|fast|auto|manual|delivery|pengiriman|flash|0\s*hours?|0h|fresh|oge|first\s*email|new\s*steam|private|sharing|shared|redeem\s*code|redeem|cd\s*-?\s*key|cdkey|account|full\s*access|edition|standard|enhanced|complete|ultimate|deluxe|definitive|goty|remastered|global|steam|pc|rockstar|microsoft|xbox|playstation|gog|ea\s*app|epic\s*games?|ubisoft|key|voucher|in-game\s*asset|steam\s*trade|original|murah|garansi)\b/gi,
+      " "
+    )
+    .replace(/[:•\-_/|]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+async function isImageUrlReachable(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      },
+      signal: AbortSignal.timeout(3000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -270,17 +291,31 @@ async function searchSteamCdn(cleanQuery: string): Promise<{
   const items: any[] = searchData.items || [];
   if (items.length === 0) return null;
 
-  // Validasi kemiripan judul: setidaknya kata utama query ada di nama item Steam
+  // Validasi kemiripan judul: setidaknya semua kata utama query ada di nama item Steam
   const queryWords = cleanQuery
     .toLowerCase()
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !["the", "and", "for", "game"].includes(w));
+    .filter((w) => w.length > 1 && !["the", "and", "for", "of", "in", "game"].includes(w));
 
-  const matchedItem = items.find((item) => {
-    const itemName = (item.name || "").toLowerCase();
-    if (itemName === cleanQuery.toLowerCase()) return true;
-    return queryWords.every((word) => itemName.includes(word));
-  }) || (queryWords.length > 0 && (items[0].name || "").toLowerCase().includes(queryWords[0]) ? items[0] : null);
+  const nonPackItems = items.filter((item) => {
+    const n = (item.name || "").toLowerCase();
+    return !/\b(soundtrack|ost|artbook|demo|trailer|server)\b/.test(n);
+  });
+  const pool = nonPackItems.length > 0 ? nonPackItems : items;
+
+  const matchedItem =
+    pool.find((item) => (item.name || "").toLowerCase().trim() === cleanQuery.toLowerCase()) ||
+    pool.find((item) => {
+      const itemName = (item.name || "").toLowerCase();
+      return queryWords.length > 0 && queryWords.every((word) => itemName.includes(word));
+    }) ||
+    (queryWords.length >= 2
+      ? pool.find((item) => {
+          const itemName = (item.name || "").toLowerCase();
+          const hits = queryWords.filter((w) => itemName.includes(w)).length;
+          return hits >= Math.ceil(queryWords.length * 0.75);
+        })
+      : null);
 
   if (!matchedItem || !matchedItem.id) return null;
 
@@ -302,31 +337,73 @@ async function searchSteamCdn(cleanQuery: string): Promise<{
 
   const artworks: ArtworkOption[] = [];
 
-  // 1. Library Hero Banner (1920x620)
   const heroRaw = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_hero.jpg`;
-  artworks.push({
-    id: `steam-hero-${appId}`,
-    type: "hero",
-    label: "Official Hero Banner",
-    url: toProxyUrl(heroRaw),
-    raw_url: heroRaw,
-    thumbnail: toProxyUrl(`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_231x87.jpg`),
-    resolution: "1920 x 620 Banner"
-  });
-
-  // 2. Library Portrait Poster (600x900)
   const portraitRaw = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900_2x.jpg`;
-  artworks.push({
-    id: `steam-poster-${appId}`,
-    type: "boxart",
-    label: "Official Library Poster",
-    url: toProxyUrl(portraitRaw),
-    raw_url: portraitRaw,
-    thumbnail: toProxyUrl(portraitRaw),
-    resolution: "600 x 900 Portrait"
-  });
+  const capsuleRaw = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_616x353.jpg`;
+  const headerRaw =
+    appData?.header_image ||
+    `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
 
-  // 3. Official In-Game Full HD Screenshots (hingga 4 screenshot)
+  const [heroOk, portraitOk, capsuleOk, headerOk] = await Promise.all([
+    isImageUrlReachable(heroRaw),
+    isImageUrlReachable(portraitRaw),
+    isImageUrlReachable(capsuleRaw),
+    isImageUrlReachable(headerRaw),
+  ]);
+
+  // 1. Library Portrait Poster (600x900) jika tersedia HTTP 200
+  if (portraitOk) {
+    artworks.push({
+      id: `steam-poster-${appId}`,
+      type: "boxart",
+      label: "Official Library Poster",
+      url: toProxyUrl(portraitRaw),
+      raw_url: portraitRaw,
+      thumbnail: toProxyUrl(portraitRaw),
+      resolution: "600 x 900 Portrait"
+    });
+  }
+
+  // 2. Capsule Key Art (616x353)
+  if (capsuleOk) {
+    artworks.push({
+      id: `steam-capsule-${appId}`,
+      type: "capsule",
+      label: "Official Capsule Art",
+      url: toProxyUrl(capsuleRaw),
+      raw_url: capsuleRaw,
+      thumbnail: toProxyUrl(capsuleRaw),
+      resolution: "616 x 353 Promo"
+    });
+  }
+
+  // 3. Official Header Cover (460x215)
+  if (headerOk) {
+    artworks.push({
+      id: `steam-header-${appId}`,
+      type: "capsule",
+      label: "Official Store Header",
+      url: toProxyUrl(headerRaw),
+      raw_url: headerRaw,
+      thumbnail: toProxyUrl(headerRaw),
+      resolution: "460 x 215 Store Cover"
+    });
+  }
+
+  // 4. Library Hero Banner (1920x620)
+  if (heroOk) {
+    artworks.push({
+      id: `steam-hero-${appId}`,
+      type: "hero",
+      label: "Official Hero Banner",
+      url: toProxyUrl(heroRaw),
+      raw_url: heroRaw,
+      thumbnail: toProxyUrl(headerOk ? headerRaw : heroRaw),
+      resolution: "1920 x 620 Banner"
+    });
+  }
+
+  // 5. Official In-Game Full HD Screenshots (hingga 4 screenshot)
   if (Array.isArray(appData?.screenshots) && appData.screenshots.length > 0) {
     appData.screenshots.slice(0, 4).forEach((sc: any, idx: number) => {
       if (sc.path_full) {
@@ -342,18 +419,6 @@ async function searchSteamCdn(cleanQuery: string): Promise<{
       }
     });
   }
-
-  // 4. Capsule Key Art (616x353)
-  const capsuleRaw = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_616x353.jpg`;
-  artworks.push({
-    id: `steam-capsule-${appId}`,
-    type: "capsule",
-    label: "Official Capsule Art",
-    url: toProxyUrl(capsuleRaw),
-    raw_url: capsuleRaw,
-    thumbnail: toProxyUrl(capsuleRaw),
-    resolution: "616 x 353 Promo"
-  });
 
   return { appId, officialTitle, artworks };
 }
@@ -416,9 +481,15 @@ async function searchCheapShark(cleanQuery: string): Promise<ArtworkOption[]> {
  */
 async function searchWikipediaImage(cleanQuery: string): Promise<ArtworkOption[]> {
   try {
+    const queryWords = cleanQuery
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !["the", "and", "for", "game"].includes(w));
+    if (queryWords.length === 0) return [];
+
     const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
       cleanQuery + " video game"
-    )}&gsrlimit=3&prop=pageimages&piprop=original|thumbnail&pithumbsize=1080&format=json`;
+    )}&gsrlimit=4&prop=pageimages&piprop=original|thumbnail&pithumbsize=1080&format=json`;
 
     const res = await fetch(url, {
       headers: { "User-Agent": "AksharaGamingCenter/1.0 (admin@aksharagaming.com)" },
@@ -431,6 +502,11 @@ async function searchWikipediaImage(cleanQuery: string): Promise<ArtworkOption[]
     const artworks: ArtworkOption[] = [];
 
     pages.forEach((p, idx) => {
+      const pTitleLow = String(p.title || "").toLowerCase();
+      if (pTitleLow.startsWith("list of ")) return;
+      const matchesTitle = queryWords.every((w) => pTitleLow.includes(w));
+      if (!matchesTitle) return;
+
       const src = p.original?.source || p.thumbnail?.source;
       if (src && !src.endsWith(".svg") && !src.includes("icon")) {
         artworks.push({
@@ -464,13 +540,20 @@ export async function POST(request: Request) {
     }
 
     const lower = rawTitle.toLowerCase().trim();
+    const cleanQuery = cleanSearchTerm(rawTitle);
+    const cleanLow = cleanQuery.toLowerCase();
 
     // =======================================================================
     // LAPIS 1: Curated Verified Official Press Art & Non-Steam Apps
     // =======================================================================
     for (const [key, curated] of Object.entries(CURATED_OFFICIAL_ARTWORKS)) {
       const keyWords = key.replace(/_/g, " ");
-      if (lower.includes(key) || lower.includes(keyWords)) {
+      if (
+        lower.includes(key) ||
+        lower.includes(keyWords) ||
+        cleanLow.includes(key) ||
+        cleanLow.includes(keyWords)
+      ) {
         const formattedArtworks: ArtworkOption[] = curated.artworks.map((art) => ({
           id: art.id,
           type: art.type,
@@ -492,8 +575,6 @@ export async function POST(request: Request) {
         });
       }
     }
-
-    const cleanQuery = cleanSearchTerm(rawTitle);
 
     // =======================================================================
     // LAPIS 2: Steam Store CDN Search (Strict Title Similarity)
