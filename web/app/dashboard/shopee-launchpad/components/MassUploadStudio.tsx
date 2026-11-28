@@ -643,11 +643,11 @@ export default function MassUploadStudio() {
           <div className="md:col-span-3 space-y-1">
             <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
               <Upload className="w-3.5 h-3.5 text-slate-500" />
-              Template .xlsx Shopee (Opsional)
+              Template .xlsx Seller Centre (Opsional — Default Sudah Resmi)
             </label>
             <label className="flex items-center justify-between gap-2 w-full bg-slate-50 hover:bg-slate-100 border border-slate-300 border-dashed rounded-lg px-3 py-1.5 text-xs text-slate-700 cursor-pointer truncate">
               <span className="truncate">
-                {customTemplateName ? `✓ ${customTemplateName}` : "Upload Template Seller Centre"}
+                {customTemplateName ? `✓ ${customTemplateName}` : "Ganti dengan Template Terbaru..."}
               </span>
               <input type="file" accept=".xlsx" onChange={handleUploadTemplate} className="hidden" />
             </label>

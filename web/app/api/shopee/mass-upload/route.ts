@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { readAuthoritativeCatalog, calculateItemMetrics } from "@/lib/catalog";
 import {
@@ -70,6 +72,19 @@ export async function GET() {
   }
 }
 
+function loadBundledShopeeTemplateBuffer(): Buffer | undefined {
+  const candidates = [
+    path.join(process.cwd(), "data", "shopee-basic-template.xlsx"),
+    path.join(process.cwd(), "web", "data", "shopee-basic-template.xlsx"),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return fs.readFileSync(p);
+    }
+  }
+  return undefined;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -110,6 +125,7 @@ export async function POST(req: NextRequest) {
         ? await generateShopeeMassUpdateWorkbook(items)
         : await generateShopeeMassUploadWorkbook(items, {
             customTemplateBase64: body.customTemplateBase64,
+            templateBuffer: body.customTemplateBase64 ? undefined : loadBundledShopeeTemplateBuffer(),
           });
 
     const dateTag = new Date().toISOString().slice(0, 10);

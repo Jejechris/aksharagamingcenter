@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import JSZip from "jszip";
 import {
   auditShopeeTextSafety,
   formatCleanShopeeTitle,
@@ -372,7 +373,7 @@ function buildProductRowsForKeys(
     ).trim();
     const skuParent = (item.sku_parent || item.id).slice(0, 100);
     const weight = Math.max(1, Math.round(Number(item.weight_grams) || 1));
-    const shipStatus = item.shipping_active === false ? "Nonaktif" : "Aktif";
+    const shipStatus = item.shipping_active === false ? "Tidak Aktif" : "Aktif";
     const variants =
       Array.isArray(item.variants) && item.variants.length > 0
         ? item.variants
@@ -436,136 +437,340 @@ function buildProductRowsForKeys(
   return rows;
 }
 
+function stripInvalidXmlControlChars(str: string): string {
+  return str.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+}
+
+function escapeXmlText(str: string): string {
+  return stripInvalidXmlControlChars(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function unescapeXmlText(str: string): string {
+  return str
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function colIndexToLetters(col1Based: number): string {
+  let n = col1Based;
+  let letters = "";
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    letters = String.fromCharCode(65 + rem) + letters;
+    n = Math.floor((n - 1) / 26);
+  }
+  return letters || "A";
+}
+
+function colLettersToIndex(letters: string): number {
+  let res = 0;
+  for (let i = 0; i < letters.length; i++) {
+    res = res * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return res;
+}
+
+function parseSharedStringsIndex(sharedStringsXml: string | null): {
+  entries: string[];
+  strToIdx: Map<string, number>;
+} {
+  const entries: string[] = [];
+  const strToIdx = new Map<string, number>();
+  if (!sharedStringsXml) return { entries, strToIdx };
+
+  const siRegex = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
+  let m: RegExpExecArray | null;
+  while ((m = siRegex.exec(sharedStringsXml)) !== null) {
+    const inner = m[1];
+    const tParts: string[] = [];
+    const tRegex = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g;
+    let tm: RegExpExecArray | null;
+    while ((tm = tRegex.exec(inner)) !== null) {
+      tParts.push(unescapeXmlText(tm[1]));
+    }
+    const val = tParts.join("");
+    const idx = entries.length;
+    entries.push(val);
+    if (!/<r[\s>]/.test(inner) && !strToIdx.has(val)) {
+      strToIdx.set(val, idx);
+    }
+  }
+  return { entries, strToIdx };
+}
+
+function resolveTemplateWorksheetPath(workbookXml: string, relsXml: string): string {
+  const sheetMatches = Array.from(workbookXml.matchAll(/<sheet\b([^>]*)\/?>/g));
+  let targetRid = "";
+  for (const sm of sheetMatches) {
+    const attrs = sm[1];
+    const name = attrs.match(/name="([^"]*)"/)?.[1] || "";
+    const rid = attrs.match(/r:id="([^"]*)"/)?.[1] || "";
+    if (name.toLowerCase() === "template" && rid) {
+      targetRid = rid;
+      break;
+    }
+  }
+  if (!targetRid && sheetMatches.length > 0) {
+    const fallbackSheet = sheetMatches[Math.min(1, sheetMatches.length - 1)];
+    targetRid = fallbackSheet[1].match(/r:id="([^"]*)"/)?.[1] || "";
+  }
+  if (targetRid) {
+    const relMatches = Array.from(relsXml.matchAll(/<Relationship\b([^>]*)\/?>/g));
+    for (const rm of relMatches) {
+      const attrs = rm[1];
+      const id = attrs.match(/Id="([^"]*)"/)?.[1] || "";
+      const target = attrs.match(/Target="([^"]*)"/)?.[1] || "";
+      if (id === targetRid && target) {
+        return target.startsWith("/") ? target.slice(1) : target.startsWith("xl/") ? target : `xl/${target}`;
+      }
+    }
+  }
+  return "xl/worksheets/sheet2.xml";
+}
+
+function extractRowCells(rowXml: string, sharedStrings: string[]): string[] {
+  const cells: string[] = [];
+  const cellRegex = /<c\b([^>]*)(?:\/>|>([\s\S]*?)<\/c>)/g;
+  let cm: RegExpExecArray | null;
+  while ((cm = cellRegex.exec(rowXml)) !== null) {
+    const attrs = cm[1];
+    const body = cm[2] || "";
+    const refMatch = attrs.match(/r="([A-Z]+)\d+"/);
+    if (!refMatch) continue;
+    const colIdx = colLettersToIndex(refMatch[1]);
+    const tType = attrs.match(/t="([^"]*)"/)?.[1] || "";
+    let val = "";
+    if (tType === "s") {
+      const vMatch = body.match(/<v>(\d+)<\/v>/);
+      val = vMatch ? sharedStrings[Number(vMatch[1])] ?? "" : "";
+    } else if (tType === "inlineStr") {
+      const tParts: string[] = [];
+      const tRegex = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g;
+      let tm: RegExpExecArray | null;
+      while ((tm = tRegex.exec(body)) !== null) {
+        tParts.push(unescapeXmlText(tm[1]));
+      }
+      val = tParts.join("");
+    } else {
+      const vMatch = body.match(/<v>([\s\S]*?)<\/v>/);
+      val = vMatch ? unescapeXmlText(vMatch[1]) : "";
+    }
+    while (cells.length < colIdx) cells.push("");
+    cells[colIdx - 1] = val;
+  }
+  return cells;
+}
+
+/**
+ * Menyuntikkan baris produk ke file .xlsx Template Resmi Shopee secara bedah OOXML (JSZip)
+ * agar seluruh 7 sheet (Panduan, Template, Contoh Upload, Jangka Dikirim Dalam Pre-order,
+ * Daftar template panduan ukuran, HiddenShopBrand, HiddenTax), metadata Row 1-6,
+ * sheetProtection, dan dataValidations tetap 100% utuh seperti unduhan Seller Centre.
+ */
+async function injectProductsIntoShopeeTemplateZip(
+  baseBuffer: Buffer,
+  items: ShopeeMassProductInput[]
+): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(baseBuffer);
+  const workbookXml = (await zip.file("xl/workbook.xml")?.async("string")) || "";
+  const relsXml = (await zip.file("xl/_rels/workbook.xml.rels")?.async("string")) || "";
+  const templateSheetPath = resolveTemplateWorksheetPath(workbookXml, relsXml);
+  const sheetFile = zip.file(templateSheetPath) || zip.file("xl/worksheets/sheet2.xml") || zip.file("xl/worksheets/sheet1.xml");
+  if (!sheetFile) {
+    throw new Error("Sheet Template tidak ditemukan pada file Excel Shopee.");
+  }
+
+  const resolvedPath = sheetFile.name;
+  const sheetXml = await sheetFile.async("string");
+  const ssFile = zip.file("xl/sharedStrings.xml");
+  const ssXml = ssFile ? await ssFile.async("string") : null;
+  const { entries: sharedEntries, strToIdx } = parseSharedStringsIndex(ssXml);
+
+  // Parse default column style indices from <cols>
+  const colStyles: Record<number, string> = {};
+  for (const m of Array.from(sheetXml.matchAll(/<col\b([^>]*)(?:\/>|>[\s\S]*?<\/col>)/g))) {
+    const attrs = m[1];
+    const min = Number(attrs.match(/min="(\d+)"/)?.[1] || 0);
+    const max = Number(attrs.match(/max="(\d+)"/)?.[1] || 0);
+    const style = attrs.match(/style="(\d+)"/)?.[1] || "";
+    if (min > 0 && style) {
+      const cap = Math.min(max || min, 100);
+      for (let c = min; c <= cap; c++) {
+        colStyles[c] = style;
+      }
+    }
+  }
+
+  // Extract rows inside <sheetData>...</sheetData>
+  const sheetDataMatch = sheetXml.match(/<sheetData>([\s\S]*?)<\/sheetData>/);
+  const emptySheetDataMatch = sheetDataMatch ? null : sheetXml.match(/<sheetData\s*\/>/);
+  if (!sheetDataMatch && !emptySheetDataMatch) {
+    throw new Error("Struktur sheetData pada template Shopee tidak valid.");
+  }
+
+  const existingSheetData = sheetDataMatch ? sheetDataMatch[1] : "";
+  const rowBlocks: Array<{ rNum: number; xml: string; cells: string[] }> = [];
+  const rowRegex = /<row\b([^>]*)(?:\/>|>([\s\S]*?)<\/row>)/g;
+  let rm: RegExpExecArray | null;
+  while ((rm = rowRegex.exec(existingSheetData)) !== null) {
+    const rAttr = Number(rm[1].match(/\br="(\d+)"/)?.[1] || 0);
+    if (!rAttr) continue;
+    const cells = rAttr <= 12 ? extractRowCells(rm[0], sharedEntries) : [];
+    rowBlocks.push({ rNum: rAttr, xml: rm[0], cells });
+  }
+
+  // Locate ps_category internal keys row (normally row 1) and header end row (normally row 6 -> dataStartRow = 7)
+  let keysRowIdx = 1;
+  let headerKeys: string[] = [];
+  for (const rb of rowBlocks) {
+    if (rb.rNum > 10) break;
+    if (rb.cells.some((v) => String(v || "").trim().startsWith("ps_category"))) {
+      keysRowIdx = rb.rNum;
+      headerKeys = rb.cells.map((v) => String(v || "").trim());
+      break;
+    }
+  }
+  if (headerKeys.length === 0) {
+    headerKeys = SHOPEE_INTERNAL_KEYS;
+  }
+
+  let dataStartRow = keysRowIdx + 6;
+  for (const rb of rowBlocks) {
+    if (rb.rNum <= keysRowIdx || rb.rNum > 12) continue;
+    const firstCell = String(rb.cells[0] || "").trim();
+    const secondCell = String(rb.cells[1] || "").trim();
+    if (
+      firstCell === "Kategori" ||
+      firstCell === "Opsional" ||
+      firstCell.startsWith("Mohon") ||
+      firstCell.startsWith("Pilih") ||
+      secondCell.startsWith("Nama produk") ||
+      secondCell.startsWith("Mohon") ||
+      secondCell.startsWith("Pilih") ||
+      secondCell.startsWith("Masukkan")
+    ) {
+      dataStartRow = Math.max(dataStartRow, rb.rNum + 1);
+    }
+  }
+
+  // Preserve rows 1..(dataStartRow - 1) byte-for-byte
+  const headerRowsXml = rowBlocks
+    .filter((rb) => rb.rNum < dataStartRow)
+    .map((rb) => rb.xml)
+    .join("");
+
+  const appendedSiXml: string[] = [];
+  const getOrAddSharedString = (val: string): number => {
+    const clean = stripInvalidXmlControlChars(val);
+    const existing = strToIdx.get(clean);
+    if (existing !== undefined) return existing;
+    const nextIdx = sharedEntries.length;
+    sharedEntries.push(clean);
+    strToIdx.set(clean, nextIdx);
+    const needsPreserve = /^\s|\s$|[\r\n]/.test(clean);
+    appendedSiXml.push(
+      `<si><t${needsPreserve ? ' xml:space="preserve"' : ""}>${escapeXmlText(clean)}</t></si>`
+    );
+    return nextIdx;
+  };
+
+  const generatedRows = buildProductRowsForKeys(items, headerKeys);
+  const dataRowsXml = generatedRows
+    .map((rowVals, idx) => {
+      const rowNum = dataStartRow + idx;
+      const cellXmls: string[] = [];
+      rowVals.forEach((val, cIdx) => {
+        if (val === "" || val === null || val === undefined) return;
+        const colNum = cIdx + 1;
+        const colRef = colIndexToLetters(colNum);
+        const sIdx = colStyles[colNum];
+        const sAttr = sIdx ? ` s="${sIdx}"` : "";
+
+        if (typeof val === "number" && Number.isFinite(val)) {
+          cellXmls.push(`<c r="${colRef}${rowNum}"${sAttr}><v>${val}</v></c>`);
+        } else {
+          const strVal = String(val);
+          if (ssXml !== null) {
+            const ssIdx = getOrAddSharedString(strVal);
+            cellXmls.push(`<c r="${colRef}${rowNum}"${sAttr} t="s"><v>${ssIdx}</v></c>`);
+          } else {
+            const clean = stripInvalidXmlControlChars(strVal);
+            const needsPreserve = /^\s|\s$|[\r\n]/.test(clean);
+            cellXmls.push(
+              `<c r="${colRef}${rowNum}"${sAttr} t="inlineStr"><is><t${
+                needsPreserve ? ' xml:space="preserve"' : ""
+              }>${escapeXmlText(clean)}</t></is></c>`
+            );
+          }
+        }
+      });
+      return `<row customHeight="true" ht="24" r="${rowNum}">${cellXmls.join("")}</row>`;
+    })
+    .join("");
+
+  const lastRow = Math.max(dataStartRow - 1, dataStartRow + generatedRows.length - 1);
+  const maxColLetter = colIndexToLetters(Math.max(headerKeys.length, SHOPEE_INTERNAL_KEYS.length));
+
+  let updatedSheetXml = sheetDataMatch
+    ? sheetXml.replace(/<sheetData>[\s\S]*?<\/sheetData>/, `<sheetData>${headerRowsXml}${dataRowsXml}</sheetData>`)
+    : sheetXml.replace(/<sheetData\s*\/>/, `<sheetData>${headerRowsXml}${dataRowsXml}</sheetData>`);
+
+  if (/<dimension\b[^>]*\/?>/.test(updatedSheetXml)) {
+    updatedSheetXml = updatedSheetXml.replace(
+      /<dimension\b[^>]*\/?>(?:<\/dimension>)?/,
+      `<dimension ref="A1:${maxColLetter}${lastRow}"></dimension>`
+    );
+  }
+
+  zip.file(resolvedPath, updatedSheetXml);
+
+  if (ssXml !== null && appendedSiXml.length > 0) {
+    const newUnique = sharedEntries.length;
+    let updatedSsXml = ssXml.replace(/<\/sst>\s*$/, `${appendedSiXml.join("")}</sst>`);
+    updatedSsXml = updatedSsXml.replace(/\bcount="\d+"/, `count="${newUnique}"`);
+    updatedSsXml = updatedSsXml.replace(/\buniqueCount="\d+"/, `uniqueCount="${newUnique}"`);
+    zip.file("xl/sharedStrings.xml", updatedSsXml);
+  }
+
+  const outBuf = await zip.generateAsync({
+    type: "nodebuffer",
+    compression: "DEFLATE",
+    compressionOptions: { level: 6 },
+  });
+  return outBuf;
+}
+
 /**
  * Menghasilkan file Excel (.xlsx) resmi untuk Shopee Seller Centre Mass Upload.
- * Jika `customTemplateBase64` dikirim (user upload file .xlsx kosong terbaru dari Seller Centre),
- * workbook tersebut dipertahankan header/metadata/hidden sheet-nya dan baris produk diinjeksikan langsung!
+ * Menggunakan template resmi Seller Centre (7 sheet + hidden sheets + validation metadata)
+ * baik dari unggahan `customTemplateBase64` maupun template resmi bawaan di `data/shopee-basic-template.xlsx`.
  */
 export async function generateShopeeMassUploadWorkbook(
   items: ShopeeMassProductInput[],
-  options?: { customTemplateBase64?: string }
+  options?: { customTemplateBase64?: string; templateBuffer?: Buffer }
 ): Promise<Buffer> {
-  const wb = new ExcelJS.Workbook();
-
   if (options?.customTemplateBase64) {
     const cleanB64 = options.customTemplateBase64.replace(/^data:[^;]+;base64,/, "").trim();
     const buf = Buffer.from(cleanB64, "base64");
-    await wb.xlsx.load(buf as any);
-
-    const sheet = wb.getWorksheet("Template") || wb.worksheets[0];
-    if (!sheet) {
-      throw new Error("Sheet Template tidak ditemukan pada file Excel yang diunggah.");
-    }
-
-    // Cari baris key internal Shopee (`ps_category...`) dan temukan baris pertama data
-    let keysRowIdx = 1;
-    let headerKeys: string[] = [];
-    for (let r = 1; r <= Math.min(10, sheet.rowCount || 10); r++) {
-      const vals = sheet.getRow(r).values as any[];
-      const normalized = vals.slice(1).map((v) => String(v || "").trim());
-      if (normalized.some((v) => v.startsWith("ps_category"))) {
-        keysRowIdx = r;
-        headerKeys = normalized;
-        break;
-      }
-    }
-
-    if (headerKeys.length === 0) {
-      headerKeys = SHOPEE_INTERNAL_KEYS;
-    }
-
-    // Baris data dimulai setelah baris instruksi (umumnya keysRowIdx + 5 = baris 7)
-    let dataStartRow = keysRowIdx + 5;
-    for (let r = keysRowIdx + 1; r <= Math.min(12, sheet.rowCount || 12); r++) {
-      const firstCell = String(sheet.getRow(r).getCell(1).value || "").trim();
-      const secondCell = String(sheet.getRow(r).getCell(2).value || "").trim();
-      if (firstCell === "Kategori" || firstCell === "Opsional" || secondCell.startsWith("Mohon") || secondCell.startsWith("Pilih")) {
-        dataStartRow = r + 1;
-      }
-    }
-
-    // Kosongkan sisa baris contoh lama jika ada
-    for (let r = dataStartRow; r <= sheet.rowCount; r++) {
-      sheet.getRow(r).values = [];
-    }
-
-    const generatedRows = buildProductRowsForKeys(items, headerKeys);
-    generatedRows.forEach((rowVals, idx) => {
-      const targetRow = sheet.getRow(dataStartRow + idx);
-      rowVals.forEach((val, cIdx) => {
-        targetRow.getCell(cIdx + 1).value = val === "" ? null : val;
-      });
-      targetRow.commit();
-    });
-
-    const out = await wb.xlsx.writeBuffer();
-    return Buffer.from(out);
+    return injectProductsIntoShopeeTemplateZip(buf, items);
   }
 
-  // Build built-in Shopee Mass Upload .xlsx structure matching Seller Centre schema
-  wb.creator = "Akshara Gaming Center";
-  wb.created = new Date();
+  if (options?.templateBuffer && options.templateBuffer.length > 0) {
+    return injectProductsIntoShopeeTemplateZip(options.templateBuffer, items);
+  }
 
-  const sheet = wb.addWorksheet("Template", {
-    views: [{ state: "frozen", ySplit: 3 }],
-  });
-
-  sheet.addRow(SHOPEE_INTERNAL_KEYS);
-  sheet.addRow(SHOPEE_METADATA_ROW);
-  const humanHeaderRow = sheet.addRow(SHOPEE_HUMAN_HEADERS);
-  humanHeaderRow.font = { bold: true, color: { argb: "FF0F172A" } };
-  humanHeaderRow.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FFE2E8F0" },
-  };
-  sheet.addRow(SHOPEE_REQUIRED_ROW);
-  sheet.addRow(
-    SHOPEE_HUMAN_HEADERS.map((h) =>
-      h === "Kategori"
-        ? "Kode kategori Shopee (101090 untuk Game PC)."
-        : h === "Nama Produk"
-        ? "Judul SEO 5-255 karakter (hanya baris 1 jika bervariasi)."
-        : h === "Deskripsi Produk"
-        ? "Deskripsi lengkap 20-3000 karakter (bebas link URL)."
-        : h === "Harga"
-        ? "Harga IDR (99 - 150000000)."
-        : h === "Foto Sampul"
-        ? "Link gambar HTTPS unik per produk."
-        : ""
-    )
+  throw new Error(
+    "Template resmi Shopee (data/shopee-basic-template.xlsx) tidak ditemukan di server. Upload template .xlsx dari Seller Centre terlebih dahulu."
   );
-  sheet.addRow(Array(SHOPEE_INTERNAL_KEYS.length).fill(""));
-
-  const rows = buildProductRowsForKeys(items, SHOPEE_INTERNAL_KEYS);
-  for (const r of rows) {
-    const added = sheet.addRow(r.map((val) => (val === "" ? null : val)));
-    added.alignment = { vertical: "top", wrapText: true };
-  }
-
-  // Tidy column widths for easy admin inspection before uploading
-  sheet.columns.forEach((col, i) => {
-    const key = SHOPEE_INTERNAL_KEYS[i] || "";
-    if (key.startsWith("ps_product_name")) col.width = 42;
-    else if (key.startsWith("ps_product_description")) col.width = 50;
-    else if (key.startsWith("ps_item_")) col.width = 36;
-    else if (key.startsWith("ps_sku")) col.width = 22;
-    else if (key.startsWith("ps_category") || key.startsWith("ps_price") || key.startsWith("ps_stock")) col.width = 16;
-    else col.width = 18;
-  });
-
-  // Add Category Reference Sheet matching Seller Centre
-  const catSheet = wb.addWorksheet("Kategori");
-  catSheet.addRow(["et_title_category_name", "et_title_category_id", "et_title_dts_range", "et_title_remark"]);
-  catSheet.addRow(["Nama Kategori", "Kode Kategori", "Jangka Dikirim Dalam Pre-order", "Catatan"]);
-  for (const preset of SHOPEE_CATEGORY_PRESETS) {
-    catSheet.addRow([preset.label, preset.id, "3 - 30", "100% Pure Digital"]);
-  }
-  catSheet.getColumn(1).width = 55;
-  catSheet.getColumn(2).width = 18;
-
-  const out = await wb.xlsx.writeBuffer();
-  return Buffer.from(out);
 }
 
 /**
