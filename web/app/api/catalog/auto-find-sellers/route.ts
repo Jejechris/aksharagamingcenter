@@ -216,6 +216,8 @@ function isEnebaCatalogGame(game: any): boolean {
     idLow.startsWith("eneba-") ||
     srcUp === "ENEBA" ||
     catLow.includes("cdkey") ||
+    catLow.includes("cd-key") ||
+    catLow.includes("redeem") ||
     catLow.includes("os license") ||
     (catLow.includes("digital key") && !catLow.includes("account")) ||
     allSellersAreEneba
@@ -333,6 +335,60 @@ async function buildEnebaLiveCandidates(game: any): Promise<{
       net_margin_pct: netMargin,
     };
   });
+
+  const steamIdPrice = Number(steamRef?.final_price_idr || steamRef?.original_price_idr || 0);
+  if (
+    steamIdPrice > 1000 &&
+    String(game.platform || "").toLowerCase().includes("steam") &&
+    (candidates.length === 0 || candidates[0].price_g2g_idr > steamIdPrice)
+  ) {
+    const tf2Cost = Math.round(steamIdPrice * 0.8);
+    const tf2Qris = Math.round(tf2Cost * 0.007);
+    const tf2Net = tf2Cost + tf2Qris;
+    const spFee = Math.round(sellingPrice * 0.08) + 1000;
+    const tf2Profit = sellingPrice - tf2Net - spFee;
+    const tf2Margin = sellingPrice > 0 ? Math.round((tf2Profit / sellingPrice) * 1000) / 10 : 0;
+    candidates.unshift({
+      seller_id: `steam-id-${String(game.id || "game")}-gift`,
+      seller_name: "Steam Store ID • TF2 Wallet (20% Off)",
+      offer_title: `${game.title} - Steam Gift Indonesia Resmi (via TF2 Key Wallet)`,
+      quality_score: 98,
+      trust_score: 99,
+      trust_tier: "Safe (A+)" as const,
+      seller_rating: 100,
+      seller_orders: 999,
+      seller_level: "Official Store",
+      verified: true,
+      delivery_time: "Instant Steam Gift ID",
+      tier: "lowest_price",
+      tier_label: "🛡️ OFFICIAL STEAM ID GIFT (TERMURAH)",
+      tier_desc: `Harga Eneba Global Key di atas harga Steam ID (Rp ${steamIdPrice.toLocaleString("id-ID")}). Modal Steam ID via TF2 Key Wallet ~Rp ${tf2Cost.toLocaleString("id-ID")}.`,
+      stock: 999,
+      price_g2g_idr: tf2Cost,
+      price_eneba_base_idr: steamIdPrice,
+      price_usd: 0,
+      rating_pct: 100,
+      reviews_count: 999,
+      delivery_speed: "Instant Steam Gift",
+      is_online: true,
+      is_recommended: true,
+      fresh_status: "verified_fresh" as const,
+      has_zero_hours: true,
+      has_first_email: true,
+      freshness_badges: ["Region: INDONESIA", "Official Steam Gift", "0% Hackback"],
+      profile_url: steamRef?.steam_url || `https://store.steampowered.com/search/?term=${encodeURIComponent(cleanQuery || game.title)}`,
+      fallback_search_url: `https://www.eneba.com/store/all?text=${encodeURIComponent(cleanQuery)}&currency=IDR&regions[]=global`,
+      live_status: "live",
+      source_marketplace: "ENEBA",
+      qris_fee_idr: tf2Qris,
+      cogs_net_idr: tf2Net,
+      net_profit_idr: tf2Profit,
+      net_margin_pct: tf2Margin,
+    });
+    candidates.forEach((c, idx) => {
+      c.is_recommended = idx === 0;
+    });
+  }
 
   return { candidates, rawCount: enebaRes.rawCount, rateLimited: enebaRes.rateLimited };
 }

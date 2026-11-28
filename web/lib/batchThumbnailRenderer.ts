@@ -379,7 +379,7 @@ export async function renderAndHostBatchCover(params: {
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   const microTop =
-    `• ${storeBrandName.toUpperCase()} OFFICIAL LICENSED STORE • AUTHENTIC PRODUCT • DO NOT COPY • `.repeat(
+    `• ${storeBrandName.toUpperCase()} OFFICIAL ORIGINAL STORE • AUTHENTIC PRODUCT • DO NOT COPY • `.repeat(
       4
     );
   ctx.fillText(microTop, 62, 106);
@@ -531,7 +531,7 @@ export async function renderAndHostBatchRulesSlide(params: {
   ctx.font = "800 34px 'Inter', sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("ATURAN & GARANSI RESMI DIGITAL", 54, 62);
+  ctx.fillText("PANDUAN AKTIVASI & GARANSI RESMI", 54, 62);
 
   ctx.fillStyle = "#FFFFFF";
   ctx.beginPath();
@@ -542,66 +542,66 @@ export async function renderAndHostBatchRulesSlide(params: {
   ctx.fillRect(54, 100, 972, 112);
   ctx.fillStyle = "#0F172A";
   ctx.font = "800 28px 'Inter', sans-serif";
-  ctx.fillText(`PANDUAN GARANSI DIGITAL ${warrantyDays} HARI`, 84, 152);
+  ctx.fillText(`GARANSI KODE ORIGINAL ${warrantyDays} HARI`, 84, 152);
   ctx.fillStyle = "#475569";
   ctx.font = "500 16px 'Inter', sans-serif";
-  ctx.fillText("100% Pengiriman Digital Instan via Chat Shopee + Kartu Garansi Digital QR.", 84, 188);
+  ctx.fillText("Produk Original Resmi • Dilengkapi Kartu Panduan Aktivasi & Garansi Toko.", 84, 188);
 
   const cards = [
     {
       badge: "01",
-      title: "GARANSI RESMI DIGITAL",
+      title: "GARANSI KEASLIAN KODE",
       x: 84,
       y: 236,
       bg: "#F0FDF4",
       border: "#86EFAC",
       accent: "#059669",
       lines: [
-        `✓ Garansi aktif ${warrantyDays} Hari sejak beli`,
-        "✓ Wajib video rekam layar no-cut",
-        "✓ Penggantian unit baru penuh SOP",
+        `✓ Garansi berlaku ${warrantyDays} Hari penuh`,
+        "✓ 100% kode resmi siap aktivasi",
+        "✓ Dibantu tim CS sampai berhasil",
       ],
     },
     {
       badge: "02",
-      title: "LARANGAN (HANGUS)",
+      title: "SYARAT KLAIM GARANSI",
       x: 552,
       y: 236,
       bg: "#FFF1F2",
       border: "#FDA4AF",
       accent: "#E11D48",
       lines: [
-        "✕ Dilarang ubah Negara/Region akun",
-        "✕ Dilarang ubah data tanpa konfirmasi",
-        "✕ Dilarang pakai cheat / mod ilegal",
+        "✓ Wajib video rekam layar no-cut",
+        "✓ Rekam dari buka kode s/d redeem",
+        "✓ Pastikan region perangkat cocok",
       ],
     },
     {
       badge: "03",
-      title: "KEAMANAN AKUN",
+      title: "AKTIVASI PRIBADI AMAN",
       x: 84,
       y: 548,
       bg: "#EEF2FF",
       border: "#A5B4FC",
       accent: "#4F46E5",
       lines: [
-        "• Amankan akun sesuai panduan chat",
-        "• Aktifkan 2FA setelah akun aman",
-        "• Jaga kerahasiaan data login",
+        "• Redeem di profil pribadi pembeli",
+        "• Lisensi permanen milik sendiri",
+        "• Jaga kerahasiaan kode aktivasi",
       ],
     },
     {
       badge: "04",
-      title: "TRANSAKSI SHOPEE",
+      title: "PROSEDUR PESANAN",
       x: 552,
       y: 548,
       bg: "#F8FAFC",
       border: "#CBD5E1",
       accent: "#0F172A",
       lines: [
-        "• Proses resmi via Chat Shopee",
+        "• Ikuti langkah pada kartu panduan",
         "• Klik Pesanan Diterima + Bintang 5",
-        "• Admin CS siap bantu setiap hari",
+        "• Layanan CS aktif siap membantu",
       ],
     },
   ];
@@ -642,10 +642,10 @@ export async function renderAndHostBatchRulesSlide(params: {
   ctx.fill();
   ctx.fillStyle = "#34D399";
   ctx.font = "bold 15px 'Inter', sans-serif";
-  ctx.fillText("🛡️ AKSHARA GAMING CENTER • 100% PENGIRIMAN DIGITAL", 114, 896);
+  ctx.fillText("AKSHARA GAMING CENTER • PRODUK ORIGINAL & BERGARANSI", 114, 896);
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "bold 22px 'Inter', sans-serif";
-  ctx.fillText("Kartu Akses & Sertifikat Garansi Digital dikirim langsung di Chat Shopee.", 114, 940);
+  ctx.fillText("Kartu Aktivasi Resmi & Garansi Toko dikirim rapi sesuai pesanan.", 114, 940);
 
   const publicUrl = await hostCanvasJpeg(canvas, `rules-${warrantyDays}h`, params.publicOrigin);
   return { publicUrl, previewDataUrl: canvas.toDataURL("image/jpeg", 0.78) };

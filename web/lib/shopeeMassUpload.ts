@@ -76,6 +76,9 @@ export function buildPureDigitalListingCopy(params: {
   const warrantyDays = Math.max(1, Number(params.warrantyDays) || 30);
 
   const seoTitle = formatCleanShopeeTitle({ title, platform, category });
+  const isRedeemOrKey =
+    /\b(redeem|cdkey|cd-key|key|voucher)\b/i.test(category) && !/\baccount\b/i.test(category);
+  const isRedeem = /\bredeem\b/i.test(category);
 
   const tagWords = title
     .replace(/[^a-zA-Z0-9\s]/g, "")
@@ -85,37 +88,59 @@ export function buildPureDigitalListingCopy(params: {
   const hashtags = [
     ...tagWords.map((w) => `#${w}`),
     "#AksharaGaming",
-    "#GamePC",
-    "#GaransiDigital",
+    "#GamePCOriginal",
+    isRedeem ? "#RedeemCode" : "#CDKeyOriginal",
     `#${platform.replace(/[^a-zA-Z0-9]/g, "") || "PCGame"}`,
   ]
     .slice(0, 7)
     .join(" ");
 
-  const rawDescription = [
-    `Akshara Gaming Center - Official Digital License`,
-    `${seoTitle}`,
-    `--------------------------------------------------`,
-    `DETAIL PRODUK:`,
-    `- Produk: ${title}`,
-    `- Platform: ${platform}`,
-    `- Tipe Lisensi: ${category}`,
-    `- Kepemilikan: Permanen (Akses Penuh Pribadi untuk 1 Pembeli)`,
-    `- Region: Global (Siap dimainkan langsung dari Indonesia)`,
-    `--------------------------------------------------`,
-    ``,
-    `KELENGKAPAN PENGIRIMAN DIGITAL (TANPA PAKET FISIK):`,
-    `1. Data lisensi atau akses resmi dikirim langsung melalui Chat Shopee.`,
-    `2. Kartu Akses dan Sertifikat Garansi Digital ber-QR resmi (${warrantyDays} Hari).`,
-    `3. Panduan aktivasi langkah demi langkah dibantu tim CS setiap hari.`,
-    ``,
-    `SYARAT DAN KETENTUAN GARANSI RESMI:`,
-    `- Wajib merekam layar (Screen Recording) tanpa jeda (no-cut) sebelum membuka Kartu Akses hingga login pertama berhasil.`,
-    `- Dilarang mengubah negara/region akun (2-4 minggu) atau data keamanan tanpa konfirmasi admin.`,
-    `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah login berhasil untuk mengaktifkan masa garansi ${warrantyDays} hari.`,
-    ``,
-    `${hashtags}`,
-  ].join("\n");
+  const rawDescription = isRedeemOrKey
+    ? [
+        `Akshara Gaming Center - Original PC Game ${isRedeem ? "Redeem Card" : "Activation Key"}`,
+        `${seoTitle}`,
+        `--------------------------------------------------`,
+        `DETAIL PRODUK:`,
+        `- Judul: ${title}`,
+        `- Platform: ${platform}`,
+        `- Format: ${isRedeem ? "Redeem Code Original 25-Digit (Aktivasi Permanen Pribadi)" : "CD-Key Original Resmi (Aktivasi Permanen Pribadi)"}`,
+        `- Region: Global (Aktif dimainkan di Indonesia)`,
+        `--------------------------------------------------`,
+        ``,
+        `KELENGKAPAN PAKET & PENGIRIMAN:`,
+        `1. Kartu Panduan & Kode Aktivasi Resmi dikirim sesuai pesanan.`,
+        `2. Sertifikat Garansi keaslian kode resmi toko (${warrantyDays} Hari).`,
+        `3. Panduan aktivasi langkah demi langkah dibantu tim layanan pelanggan setiap hari.`,
+        ``,
+        `CARA AKTIVASI & SYARAT GARANSI RESMI:`,
+        `- Aktifkan kode resmi pada halaman penukaran platform terkait menggunakan profil pribadi pembeli.`,
+        `- Wajib merekam video layar tanpa jeda (no-cut) sejak kode dibuka hingga proses aktivasi berhasil sebagai bukti garansi.`,
+        `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah kode berhasil diaktifkan untuk mengaktifkan masa garansi ${warrantyDays} hari.`,
+        ``,
+        `${hashtags}`,
+      ].join("\n")
+    : [
+        `Akshara Gaming Center - Original PC Game Edition`,
+        `${seoTitle}`,
+        `--------------------------------------------------`,
+        `DETAIL PRODUK:`,
+        `- Judul: ${title}`,
+        `- Platform: ${platform}`,
+        `- Tipe Produk: ${category}`,
+        `- Region: Global (Siap dimainkan langsung di Indonesia)`,
+        `--------------------------------------------------`,
+        ``,
+        `KELENGKAPAN PENGIRIMAN & GARANSI:`,
+        `1. Paket Kartu Panduan Aktivasi dan Kartu Garansi Resmi (${warrantyDays} Hari).`,
+        `2. Dukungan panduan penggunaan langkah demi langkah setiap hari.`,
+        ``,
+        `SYARAT DAN KETENTUAN GARANSI RESMI:`,
+        `- Wajib merekam video layar (Screen Recording) tanpa jeda (no-cut) dari awal penerimaan hingga proses aktivasi berhasil.`,
+        `- Dilarang mengubah pengaturan region atau data keamanan tanpa konfirmasi tim CS.`,
+        `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah proses berhasil untuk mengaktifkan masa garansi ${warrantyDays} hari.`,
+        ``,
+        `${hashtags}`,
+      ].join("\n");
 
   return {
     seoTitle,

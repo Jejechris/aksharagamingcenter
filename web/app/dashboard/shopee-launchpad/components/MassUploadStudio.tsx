@@ -27,7 +27,7 @@ import {
   ShopeeMassProductInput,
   ShopeeValidationIssue,
 } from "@/lib/shopeeMassUpload";
-import { isHighRiskHakiProduct } from "@/lib/shopeeCompliance";
+import { isHighRiskHakiProduct, isShopeeAccountPolicyRisk } from "@/lib/shopeeCompliance";
 import {
   ArtworkCandidate,
   renderAndHostBatchCover,
@@ -46,6 +46,7 @@ interface MassUploadRow extends ShopeeMassProductInput {
   selected_artwork_url?: string;
   frame_color?: string;
   haki_risk_reason?: string;
+  account_policy_risk_reason?: string;
 }
 
 export default function MassUploadStudio() {
@@ -114,11 +115,13 @@ export default function MassUploadStudio() {
             const cat = catalogMap.get(r.id);
             const cogsNet = Number(cat?.metrics?.cogs_net_idr || 0);
             const haki = isHighRiskHakiProduct(r.title, r.platform, r.category_type);
+            const accRisk = isShopeeAccountPolicyRisk(r.category_type);
             return {
               ...r,
               selected: !haki.highRisk,
               cogs_net_idr: cogsNet,
               haki_risk_reason: haki.highRisk ? haki.reason : undefined,
+              account_policy_risk_reason: accRisk.highRisk ? accRisk.reason : undefined,
             };
           })
         );
@@ -1021,6 +1024,14 @@ export default function MassUploadStudio() {
                               className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold"
                             >
                               ⚠️ Risiko HAKI (Di-uncheck)
+                            </span>
+                          )}
+                          {row.account_policy_risk_reason && (
+                            <span
+                              title={row.account_policy_risk_reason}
+                              className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold"
+                            >
+                              ⚠️ Format Akun (Cek article/14080)
                             </span>
                           )}
                         </div>

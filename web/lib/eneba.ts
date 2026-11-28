@@ -17,10 +17,10 @@ export const VERIFIED_ENEBA_CATALOG: Record<string, EnebaProductMapping> = {
   terraria: {
     title: "Terraria",
     platform: "Steam",
-    keyType: "Steam Key (Global)",
-    defaultUrl: "https://www.eneba.com/store/all?text=terraria&regions[]=global&sortBy=PRICE_LOWEST",
+    keyType: "Steam Gift / Redeem (Global)",
+    defaultUrl: "https://www.eneba.com/steam-gift-terraria-steam-gift-global?currency=IDR",
     searchSlug: "terraria",
-    estimatedPriceIdr: 49000,
+    estimatedPriceIdr: 45000,
   },
   stardew: {
     title: "Stardew Valley",
@@ -74,9 +74,9 @@ export const VERIFIED_ENEBA_CATALOG: Record<string, EnebaProductMapping> = {
     title: "Minecraft: Java & Bedrock Edition",
     platform: "PC / Microsoft",
     keyType: "Xbox Live / Microsoft Key (Global)",
-    defaultUrl: "https://www.eneba.com/store/all?text=minecraft+java+bedrock&regions[]=global&sortBy=PRICE_LOWEST",
+    defaultUrl: "https://www.eneba.com/windows-store-minecraft-java-bedrock-edition-pc-windows-store-key-global?currency=IDR",
     searchSlug: "minecraft-java-bedrock",
-    estimatedPriceIdr: 315000,
+    estimatedPriceIdr: 324000,
   },
   "gta v": {
     title: "Grand Theft Auto V: Premium Edition",

@@ -8,7 +8,10 @@ export const FORBIDDEN_URL_RE = /(https?:\/\/|wa\.me|bit\.ly|vercel\.app|\.com\b
 export const PHYSICAL_JUNK_RE = /(amplop fisik|kartu garansi fisik|ekspedisi kurir|video unboxing amplop)/i;
 export const EMOJI_OR_DECOR_RE = /([\uD83C-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\u2500-\u257F\uFE0E\uFE0F\u200D])/;
 export const PROMO_SPAM_RE = /\b(100%\s*original|termurah|terlaris|hot item|best seller|gratis ongkir|promo gila)\b/i;
-export const SENSITIVE_TRIGGER_RE = /\b(bajakan|sharing|shared|hackback|crack|keygen|carding|bypass|akun curian)\b/i;
+export const SENSITIVE_TRIGGER_RE =
+  /\b(bajakan|sharing|shared|hackback|crack|keygen|carding|bypass|akun\s*curian|mod\s*ilegal|cheat)\b/i;
+export const ARTICLE_14080_DIGITAL_TRIGGER_RE =
+  /\b(akun|account|login|akses\s*instan|kartu\s*akses|tanpa\s*paket\s*fisik|via\s*chat\s*shopee|pengiriman\s*digital\s*instan)\b/i;
 export const HAKI_RISK_RE = /\b(windows\s*(10|11|pro|home)?|microsoft\s*office|office\s*365|adobe|photoshop|premiere|coreldraw|autocad|antivirus|os\s*license|key\s*oem)\b/i;
 
 export function formatCleanShopeeTitle(params: {
@@ -23,7 +26,11 @@ export function formatCleanShopeeTitle(params: {
   const rawPlatform = (params.platform || "PC").trim();
   const category = (params.category || "").toLowerCase();
 
-  const typeSuffix = /key|cdkey|redeem|license/i.test(category) ? "CD-Key" : "Private";
+  const typeSuffix = /redeem/i.test(category)
+    ? "Redeem Code"
+    : /key|cdkey|license/i.test(category)
+    ? "CD-Key"
+    : "Private";
 
   const hasPlatform =
     rawPlatform.length > 0 &&
@@ -66,6 +73,18 @@ export function isHighRiskHakiProduct(
       highRisk: true,
       reason:
         "Berisiko tinggi terkena takedown HAKI / Brand IP Portal (Windows/Office/Software) kecuali memiliki surat izin distributor resmi.",
+    };
+  }
+  return { highRisk: false };
+}
+
+export function isShopeeAccountPolicyRisk(category?: string): { highRisk: boolean; reason?: string } {
+  const catLow = String(category || "").toLowerCase();
+  if (catLow.includes("account") && !catLow.includes("redeem") && !catLow.includes("cdkey") && !catLow.includes("cd-key")) {
+    return {
+      highRisk: true,
+      reason:
+        "Melanggar Kebijakan Produk Digital Shopee (edu/article/376 & 14080): penjualan akun game berakses instan berisiko dihapus otomatis. Disarankan ubah ke Redeem Code / CD-Key.",
     };
   }
   return { highRisk: false };
@@ -138,7 +157,15 @@ export function auditShopeeTextSafety(params: {
   if (SENSITIVE_TRIGGER_RE.test(title) || SENSITIVE_TRIGGER_RE.test(desc)) {
     findings.push({
       severity: "warning",
-      message: "Hindari kata pemicu moderasi Shopee (misal: sharing, bajakan, hackback, crack) meski dalam konteks menyangkal.",
+      message: "Hindari kata pemicu moderasi Shopee (misal: sharing, bajakan, hackback, crack, cheat, mod ilegal).",
+    });
+  }
+
+  if (ARTICLE_14080_DIGITAL_TRIGGER_RE.test(title) || ARTICLE_14080_DIGITAL_TRIGGER_RE.test(desc)) {
+    findings.push({
+      severity: "warning",
+      message:
+        "Terdeteksi kata pemicu Pasal Produk Digital Shopee article/14080 (akun, account, login, akses instan, tanpa paket fisik, via chat shopee).",
     });
   }
 
