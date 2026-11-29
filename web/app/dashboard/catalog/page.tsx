@@ -9,7 +9,8 @@ import {
   Check, Filter, Search, Sliders, ChevronDown, ChevronUp,
   Cpu, Trash2, ArrowUpRight, ShieldAlert, Sparkles, Star,
   Award, QrCode, Zap, Layers, BarChart3, CheckCircle2, Clock, Save,
-  Pencil, FileText, Download, Upload, Database, ShoppingBag, FileSpreadsheet
+  Pencil, FileText, Download, Upload, Database, ShoppingBag, FileSpreadsheet,
+  Archive, RotateCcw
 } from 'lucide-react';
 import { getG2GSellerUrl, getG2GGameCategoryUrl, resolveG2GProductUrl, getG2GSellerProfileUrl, extractG2GOfferId } from '@/lib/g2g';
 import { getEnebaSearchUrl } from '@/lib/eneba';
@@ -90,6 +91,7 @@ export default function CatalogDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState('ALL');
+  const [catalogViewMode, setCatalogViewMode] = useState<'active' | 'archived'>('active');
   const [expandedGames, setExpandedGames] = useState<Record<string, boolean>>({});
   const [drawerTierFilter, setDrawerTierFilter] = useState<Record<string, string>>({});
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -699,6 +701,35 @@ export default function CatalogDashboardPage() {
     }
   };
 
+  const handleToggleArchiveGame = async (gameId: string, title: string, archive: boolean) => {
+    try {
+      const res = await fetch('/api/catalog', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          game_id: gameId,
+          action: archive ? 'archive' : 'restore',
+          status: archive ? 'archived' : 'active',
+        }),
+      });
+      if (res.ok) {
+        const next = games.map((g) =>
+          g.id === gameId ? { ...g, status: archive ? 'archived' : 'active' } : g
+        );
+        updateCatalogState(next);
+        showToast(
+          archive
+            ? `Game "${title}" diarsipkan (bisa dipulihkan kapan saja di tab Arsip).`
+            : `Game "${title}" berhasil dipulihkan kembali ke Katalog Aktif!`
+        );
+      } else {
+        showToast('Gagal memperbarui status arsip game.', 'error');
+      }
+    } catch {
+      showToast('Gagal memperbarui status arsip game.', 'error');
+    }
+  };
+
   const handleDeleteGame = async (gameId: string, title: string) => {
     if (!confirm(`Hapus "${title}" dari Radar Portofolio?`)) return;
     try {
@@ -859,29 +890,37 @@ export default function CatalogDashboardPage() {
     return new Intl.NumberFormat('id-ID', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(num);
   };
 
+  const archivedCount = useMemo(
+    () => games.filter((g) => g.status === 'archived').length,
+    [games]
+  );
+
   const filteredGames = useMemo(() => {
     return games
       .filter(g => {
+        const isArch = g.status === 'archived';
+        const matchesView = catalogViewMode === 'archived' ? isArch : !isArch;
         const matchesSearch = g.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                               g.platform.toLowerCase().includes(searchQuery.toLowerCase()) ||
                               g.sellers.some(s => s.seller_name.toLowerCase().includes(searchQuery.toLowerCase()));
         const matchesPlatform = selectedPlatform === 'ALL' || g.platform.toLowerCase().includes(selectedPlatform.toLowerCase());
-        return matchesSearch && matchesPlatform;
+        return matchesView && matchesSearch && matchesPlatform;
       })
       .sort((a, b) => {
         const titleCmp = String(a?.title || '').localeCompare(String(b?.title || ''), 'en', { sensitivity: 'base' });
         if (titleCmp !== 0) return titleCmp;
         return String(a?.id || '').localeCompare(String(b?.id || ''));
       });
-  }, [games, searchQuery, selectedPlatform]);
+  }, [games, searchQuery, selectedPlatform, catalogViewMode]);
 
   const portfolioStats = useMemo(() => {
-    const count = games.length;
+    const activeGames = games.filter((g) => g.status !== 'archived');
+    const count = activeGames.length;
     let totalGMVPotential = 0;
     let totalNetProfit = 0;
     let totalMarginSum = 0;
 
-    games.forEach(g => {
+    activeGames.forEach(g => {
       totalGMVPotential += g.selling_price_shopee_idr;
       if (g.metrics) {
         totalNetProfit += g.metrics.net_profit_idr;
@@ -1114,6 +1153,31 @@ export default function CatalogDashboardPage() {
               className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 shadow-sm transition-all"
             />
           </div>
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/60 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCatalogViewMode('active')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                catalogViewMode === 'active'
+                  ? 'bg-white text-emerald-700 shadow-sm border border-slate-200/60'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Aktif ({portfolioStats.count})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCatalogViewMode('archived')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                catalogViewMode === 'archived'
+                  ? 'bg-white text-amber-700 shadow-sm border border-amber-200'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Archive className="w-3.5 h-3.5" />
+              <span>Arsip ({archivedCount})</span>
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/60 w-full sm:w-auto min-w-0">
             {['ALL', 'Steam', 'Microsoft', 'Rockstar', 'EA', 'Trade'].map((plat) => (
               <button
@@ -1203,11 +1267,17 @@ export default function CatalogDashboardPage() {
               <Store className="w-8 h-8" />
             </div>
             <div className="text-slate-800 font-semibold text-sm">
-              {games.length === 0 ? "Portofolio Katalog Masih Kosong" : "Tidak ada game yang sesuai pencarian"}
+              {games.length === 0
+                ? "Portofolio Katalog Masih Kosong"
+                : catalogViewMode === 'archived' && archivedCount === 0
+                ? "Belum Ada Game di Arsip"
+                : "Tidak ada game yang sesuai pencarian"}
             </div>
             <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-              {games.length === 0 
-                ? "Mulai tambahkan game jualan Anda ke sistem untuk otomatis menghubungkan simulasi laba di The Quant, template di AI Formatter, audit supplier di Risk Officer, dan pengiriman di Auto-Fulfillment." 
+              {games.length === 0
+                ? "Mulai tambahkan game jualan Anda ke sistem untuk otomatis menghubungkan simulasi laba di The Quant, template di AI Formatter, audit supplier di Risk Officer, dan pengiriman di Auto-Fulfillment."
+                : catalogViewMode === 'archived' && archivedCount === 0
+                ? "Game yang Anda arsipkan akan tersimpan aman di sini agar sewaktu-waktu bisa dipulihkan kembali ke katalog aktif."
                 : "Coba kata kunci lain atau ubah filter platform di atas."}
             </p>
             {games.length === 0 && (
@@ -1561,10 +1631,31 @@ export default function CatalogDashboardPage() {
                           {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </button>
 
+                        {game.status === 'archived' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleArchiveGame(game.id, game.title, false)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors cursor-pointer"
+                            title="Pulihkan game ini ke katalog aktif"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Pulihkan</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleArchiveGame(game.id, game.title, true)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
+                            title="Arsipkan sementara (bisa dipulihkan kapan saja)"
+                          >
+                            <Archive className="w-4 h-4" />
+                          </button>
+                        )}
+
                         <button
                           onClick={() => handleDeleteGame(game.id, game.title)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                          title="Hapus game"
+                          title="Hapus permanen"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

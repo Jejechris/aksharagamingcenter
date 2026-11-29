@@ -3,7 +3,7 @@
  * dan preset program biaya Shopee Indonesia.
  */
 
-export type ShopeeFeePresetId = "reguler" | "xtra_ongkir" | "flash_promo";
+export type ShopeeFeePresetId = "reguler" | "pecah_telur_aff10" | "xtra_ongkir" | "flash_promo";
 
 export interface ShopeeFeePreset {
   id: ShopeeFeePresetId;
@@ -22,6 +22,14 @@ export const SHOPEE_FEE_PRESETS: Record<ShopeeFeePresetId, ShopeeFeePreset> = {
     adminFeePct: 8.0,
     fixedFeeIdr: 1000,
     description: "Biaya admin standar seller digital tanpa program Gratis Ongkir Xtra / Cashback Xtra.",
+  },
+  pecah_telur_aff10: {
+    id: "pecah_telur_aff10",
+    label: "Pecah Telur + Affiliate 10% (9.5% Admin + 10% Aff + Rp 1.250)",
+    shortLabel: "Aff 10% + 9.5%",
+    adminFeePct: 19.5,
+    fixedFeeIdr: 1250,
+    description: "Simulasi biaya nyata Shopee Non-Star Gaming (~9,5% admin + 10% komisi Affiliate + Rp 1.250 biaya proses).",
   },
   xtra_ongkir: {
     id: "xtra_ongkir",

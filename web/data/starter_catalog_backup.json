@@ -7,7 +7,7 @@
     "source_marketplace": "ENEBA",
     "selling_price_shopee_idr": 399000,
     "target_margin_pct": 10,
-    "status": "active",
+    "status": "archived",
     "selected_seller_id": "eneba-mc-win-global",
     "sellers": [
       {
@@ -134,7 +134,7 @@
     "platform": "Steam",
     "category": "Redeem Code / CD-Key",
     "source_marketplace": "ENEBA",
-    "selling_price_shopee_idr": 69000,
+    "selling_price_shopee_idr": 69300,
     "target_margin_pct": 24.9,
     "status": "active",
     "selected_seller_id": "eneba-terraria-gift-global",
@@ -842,7 +842,7 @@
     "title": "Don't Starve Together",
     "platform": "Steam",
     "category": "Digital Key / CDKey",
-    "selling_price_shopee_idr": 129000,
+    "selling_price_shopee_idr": 120400,
     "target_margin_pct": 23.3,
     "status": "active",
     "selected_seller_id": "eneba-seller-dst-01",

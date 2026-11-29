@@ -26,7 +26,8 @@ function computeSafeShopeeStock(game: any): number {
 export async function GET() {
   try {
     const raw = await readAuthoritativeCatalog();
-    const enriched = raw.map(calculateItemMetrics);
+    const activeOnly = raw.filter((g: any) => String(g?.status || "active").toLowerCase() !== "archived");
+    const enriched = activeOnly.map(calculateItemMetrics);
 
     const mappedRows: ShopeeMassProductInput[] = enriched.map((g: any) => {
       const { seoTitle, description } = buildPureDigitalListingCopy({

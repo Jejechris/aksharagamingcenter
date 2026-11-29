@@ -59,7 +59,7 @@ export async function getPublicStorefrontCatalog(): Promise<PublicCatalogProduct
       selling_price_shopee_idr: string | number;
       status: string;
     }>(
-      "SELECT id, title, platform, category, selling_price_shopee_idr, status FROM catalog_games WHERE COALESCE(status, 'active') != 'paused' ORDER BY updated_at DESC"
+      "SELECT id, title, platform, category, selling_price_shopee_idr, status FROM catalog_games WHERE COALESCE(status, 'active') NOT IN ('paused', 'archived') ORDER BY updated_at DESC"
     );
     if (rows && rows.length > 0) {
       return rows.map((r) => ({

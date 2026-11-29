@@ -517,7 +517,11 @@ export async function PATCH(req: Request) {
         game.target_margin_pct = Math.round(parsedMargin * 100) / 100;
       }
     }
-    if (body.status !== undefined) {
+    if (body.action === "archive") {
+      game.status = "archived";
+    } else if (body.action === "restore") {
+      game.status = "active";
+    } else if (body.status !== undefined) {
       game.status = body.status;
     }
 

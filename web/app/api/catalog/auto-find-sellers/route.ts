@@ -846,6 +846,9 @@ export async function POST(req: NextRequest) {
       const batchPreviews: any[] = [];
 
       for (const game of catalog) {
+        if (String(game?.status || "active").toLowerCase() === "archived") {
+          continue;
+        }
         if (isEnebaCatalogGame(game)) {
           const enebaRes = await buildEnebaLiveCandidates(game);
           if (enebaRes.candidates.length > 0) {
