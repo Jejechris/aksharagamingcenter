@@ -1600,15 +1600,43 @@ export default function CatalogDashboardPage() {
                                     <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold ${getTrustTierBadgeStyle(trustTier)}`}>
                                       {trustTier}
                                     </span>
-                                    {Boolean(
-                                      (selectedSeller as any).is_instant_delivery ||
-                                        selectedSeller.delivery_time === 'instant' ||
-                                        String(selectedSeller.delivery_speed || '').toLowerCase().includes('instant')
-                                    ) && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold bg-amber-50 text-amber-800 border-amber-200">
-                                        ⚡ Instant
-                                      </span>
-                                    )}
+                                    {(() => {
+                                      const dLow = String(selectedSeller.delivery_speed || '').toLowerCase();
+                                      const isFakeInstant = Boolean((selectedSeller as any).instant_mismatch_warning);
+                                      const isVerifiedInst =
+                                        !isFakeInstant &&
+                                        Boolean(
+                                          (selectedSeller as any).is_instant_delivery === true ||
+                                            selectedSeller.delivery_time === 'instant' ||
+                                            (dLow.includes('instant') && !dLow.includes('palsu') && !dLow.includes('manual') && !dLow.includes('non-instant'))
+                                        );
+                                      const mins = (selectedSeller as any).delivery_time_minutes;
+                                      if (isFakeInstant) {
+                                        return (
+                                          <span
+                                            className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold bg-rose-50 text-rose-700 border-rose-200"
+                                            title={(selectedSeller as any).instant_mismatch_reason || 'Judul mencantumkan Instant, namun faktual pengiriman di G2G manual / butuh waktu.'}
+                                          >
+                                            ⚠️ Klaim Instant Palsu ({mins ? `~${mins}m` : 'Manual'})
+                                          </span>
+                                        );
+                                      }
+                                      if (isVerifiedInst) {
+                                        return (
+                                          <span
+                                            className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold bg-amber-50 text-amber-800 border-amber-200"
+                                            title={(selectedSeller as any).instant_verified_2x ? 'Lolos 2x Crosscheck Detail G2G (Instant Inventory, 0 menit delay)' : 'Pengiriman Instant'}
+                                          >
+                                            ⚡ {(selectedSeller as any).instant_verified_2x ? 'Instant 2x ✓' : 'Instant'}
+                                          </span>
+                                        );
+                                      }
+                                      return (
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium bg-slate-100 text-slate-600 border-slate-200">
+                                          🕒 {mins ? `Manual (~${mins}m)` : 'Manual / Antre'}
+                                        </span>
+                                      );
+                                    })()}
                                   </span>
                                 );
                               })()}
@@ -2032,6 +2060,22 @@ export default function CatalogDashboardPage() {
                                       {fs === "verified_fresh" && (
                                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getFreshnessBadgeStyle("verified_fresh")}`}>
                                           0h Fresh
+                                        </span>
+                                      )}
+                                      {(s as any).instant_mismatch_warning ? (
+                                        <span
+                                          className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-rose-50 text-rose-700 border-rose-200"
+                                          title={(s as any).instant_mismatch_reason || 'Judul mencantumkan Instant, faktual G2G manual/delay.'}
+                                        >
+                                          ⚠️ Palsu Instant ({(s as any).delivery_time_minutes ? `${(s as any).delivery_time_minutes}m` : 'Manual'})
+                                        </span>
+                                      ) : Boolean((s as any).is_instant_delivery === true || s.delivery_time === 'instant') ? (
+                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-amber-50 text-amber-800 border-amber-200">
+                                          ⚡ {(s as any).instant_verified_2x ? 'Instant 2x ✓' : 'Instant'}
+                                        </span>
+                                      ) : (
+                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium border bg-slate-100 text-slate-600 border-slate-200">
+                                          🕒 {(s as any).delivery_time_minutes ? `Manual (~${(s as any).delivery_time_minutes}m)` : 'Manual'}
                                         </span>
                                       )}
                                     </div>

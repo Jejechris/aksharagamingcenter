@@ -13,9 +13,11 @@ import {
   fetchCleanEnebaOffers,
 } from "@/lib/marketResearch";
 import { fetchRealSteamIndonesiaPrice } from "@/lib/steamPrice";
+import { fetchG2GLiveOffer } from "@/lib/g2gStock";
 import {
   evaluateSellerTrust,
   evaluateSteamAccountFreshness,
+  evaluateG2GInstantDelivery,
   isSteamAccountProduct,
   FreshnessStatus,
   TrustTier,
@@ -51,6 +53,12 @@ interface SearchOfferItem {
   hasFirstEmail?: boolean;
   freshnessBadges?: string[];
   isInstant?: boolean;
+  instantVerified2x?: boolean;
+  isInstantLiar?: boolean;
+  deliveryTimeMinutes?: number;
+  deliveryLabel?: string;
+  deliveryTimeKey?: string;
+  instantMismatchReason?: string;
 }
 
 // Lapis 1: Blacklist Clickbait, Shared, Cracked, dan Non-Full-Access (Title ketat + Description anti-false-positive)
@@ -393,8 +401,8 @@ async function buildEnebaLiveCandidates(game: any): Promise<{
   return { candidates, rawCount: enebaRes.rawCount, rateLimited: enebaRes.rateLimited };
 }
 
-// 4 Lapis Filter, Anti-Hackback Freshness Guard & Composite Trust/Value Scoring Engine (0-100)
-function processBestSellers(
+// 4 Lapis Filter, Anti-Hackback Freshness Guard, 2x Instant Delivery Crosscheck & Composite Trust/Value Scoring Engine (0-100)
+async function processBestSellers(
   offers: SearchOfferItem[],
   gameTitle: string,
   sellingPrice: number,
@@ -403,7 +411,7 @@ function processBestSellers(
   platform: string = "",
   category: string = "",
   instantOnly: boolean = false
-): {
+): Promise<{
   selectedSellers: any[];
   allCleanSellers: any[];
   filteredClickbaitCount: number;
@@ -412,7 +420,7 @@ function processBestSellers(
   verifiedInstantCount: number;
   freshFallbackWarning: boolean;
   cleanCandidatesCount: number;
-} | null {
+} | null> {
   if (!Array.isArray(offers) || offers.length === 0) return null;
 
   let filteredClickbaitCount = 0;
@@ -504,10 +512,15 @@ function processBestSellers(
       continue;
     }
 
-    // Bonus listing clarity + Steam Freshness (0 Hours / Original Email / Full Data Change) + Instant Delivery
+    // Bonus listing clarity + Steam Freshness (0 Hours / Original Email / Full Data Change) + Instant Delivery (Prelim)
     const freshness = evaluateSteamAccountFreshness(`${o.title || ""} ${o.description || ""}`);
+    const prelimInstant = evaluateG2GInstantDelivery({
+      summaryDeliverySpeed: o.delivery_speed,
+      offerTitle: o.title,
+      offerDescription: o.description,
+    });
     const titleLower = (o.title || "").toLowerCase();
-    const isInstant = o.delivery_speed === "instant";
+    const isInstant = prelimInstant.is_verified_instant;
     let clarityBonus = freshness.freshness_bonus;
     if (isInstant) clarityBonus += 5;
     if (titleLower.includes("full access") || /\bfa\b/.test(titleLower)) clarityBonus += 4;
@@ -534,20 +547,151 @@ function processBestSellers(
       hasFirstEmail: freshness.has_first_email,
       freshnessBadges: freshness.badges,
       isInstant,
-      qualityScore: Math.min(100, trustEval.trust_score + clarityBonus),
+      instantVerified2x: false,
+      isInstantLiar: prelimInstant.is_instant_liar,
+      deliveryTimeMinutes: prelimInstant.delivery_time_minutes,
+      deliveryLabel: prelimInstant.delivery_label,
+      deliveryTimeKey: prelimInstant.delivery_time_key,
+      instantMismatchReason: prelimInstant.reason,
+      qualityScore: Math.max(0, Math.min(100, trustEval.trust_score + clarityBonus)),
     });
   }
 
   if (scoredCandidates.length === 0) return null;
 
-  // Deduplikasi berdasarkan seller: prioritaskan 0 Hours Fresh -> Instant Delivery -> Quality Score -> Harga Termurah
-  const sellerMap = new Map<string, typeof scoredCandidates[0]>();
+  // 2x CROSSCHECK FAKTUL LANGSUNG KE DETAIL OFFER G2G (sls.g2g.com/offer/{offer_id}):
+  // Mencegah penipuan seller yang menulis "Instant" di judul, sementara faktual G2G adalah manual / tunggu ~10 menit.
+  const rankedForCrosscheck = [...scoredCandidates].sort((a, b) => {
+    const fDiff = (b.freshStatus === "verified_fresh" ? 1 : 0) - (a.freshStatus === "verified_fresh" ? 1 : 0);
+    if (fDiff !== 0) return fDiff;
+    const iDiff = (b.isInstant ? 1 : 0) - (a.isInstant ? 1 : 0);
+    if (iDiff !== 0) return iDiff;
+    return (a.priceIdr || 0) - (b.priceIdr || 0);
+  });
+
+  const crosscheckSlice = rankedForCrosscheck.slice(0, 10);
+  const liveDetailsList = await Promise.all(
+    crosscheckSlice.map((c) => fetchG2GLiveOffer(c.offer_id).catch(() => null))
+  );
+
+  const verifiedScored: typeof scoredCandidates = [];
+  const crosscheckedIdMap = new Map<string, typeof scoredCandidates[0]>();
+
+  for (let idxC = 0; idxC < crosscheckSlice.length; idxC++) {
+    const cand = crosscheckSlice[idxC];
+    const live = liveDetailsList[idxC];
+    if (!live || live.error || live.status === "unknown") {
+      crosscheckedIdMap.set(cand.offer_id, cand);
+      continue;
+    }
+
+    if (live.status !== "live" || live.is_sold_out || live.available_qty < 1) {
+      filteredClickbaitCount++;
+      crosscheckedIdMap.set(cand.offer_id, { ...cand, is_sold_out: true, available_qty: 0 });
+      continue;
+    }
+
+    const fullTitle = live.offer_title || cand.title || "";
+    const fullDesc = live.offer_description || cand.description || "";
+    if (hasClickbaitSignals(fullTitle, fullDesc)) {
+      filteredClickbaitCount++;
+      crosscheckedIdMap.set(cand.offer_id, { ...cand, is_sold_out: true, available_qty: 0 });
+      continue;
+    }
+
+    const liveFreshness = evaluateSteamAccountFreshness(`${fullTitle} ${fullDesc}`);
+    const instantEval2x = evaluateG2GInstantDelivery({
+      summaryDeliverySpeed: cand.delivery_speed,
+      detailDeliverySpeed: live.delivery_speed,
+      deliveryMode: live.delivery_mode,
+      deliveryMethodIds: live.delivery_method_ids,
+      deliverySpeedDetails: live.delivery_speed_details,
+      offerTitle: fullTitle,
+      offerDescription: fullDesc,
+    });
+
+    const livePrice = live.price_idr > 0 ? live.price_idr : cand.priceIdr || 0;
+    const liveTrust = evaluateSellerTrust({
+      rating: live.rating_pct || cand.satisfaction_rate,
+      orders: live.success_orders || cand.sellerOrders,
+      reviews: live.total_rating || cand.total_rating,
+      stock: live.available_qty,
+      priceIdr: livePrice,
+      sellingPriceShopeeIdr: sellingPrice,
+      deliverySpeed: cand.delivery_speed,
+      detailDeliverySpeed: live.delivery_speed,
+      deliveryMode: live.delivery_mode,
+      deliveryMethodIds: live.delivery_method_ids,
+      deliverySpeedDetails: live.delivery_speed_details,
+      isOnline: live.is_online,
+      sellerLevel: cand.seller_level,
+      verified: cand.verified,
+      priceFloorIdr: floor,
+      offerTitle: fullTitle,
+      offerDescription: fullDesc,
+      platform,
+      category,
+      gameTitle,
+    });
+
+    if (liveTrust.is_hard_rejected) {
+      filteredClickbaitCount++;
+      crosscheckedIdMap.set(cand.offer_id, { ...cand, is_sold_out: true, available_qty: 0 });
+      continue;
+    }
+
+    let clarity = liveFreshness.freshness_bonus;
+    if (instantEval2x.is_verified_instant) clarity += 6;
+    if (fullTitle.toLowerCase().includes("full access") || /\bfa\b/i.test(fullTitle)) clarity += 4;
+
+    crosscheckedIdMap.set(cand.offer_id, {
+      ...cand,
+      title: fullTitle,
+      description: fullDesc,
+      available_qty: live.available_qty,
+      priceIdr: livePrice,
+      is_online: live.is_online,
+      delivery_speed: live.delivery_speed || cand.delivery_speed,
+      trustScore: liveTrust.trust_score,
+      trustTier: liveTrust.trust_tier,
+      sellerRating: liveTrust.seller_rating,
+      sellerOrders: liveTrust.seller_orders,
+      freshStatus: liveFreshness.fresh_status,
+      hasZeroHours: liveFreshness.has_zero_hours,
+      hasFirstEmail: liveFreshness.has_first_email,
+      freshnessBadges: liveFreshness.badges,
+      isInstant: instantEval2x.is_verified_instant,
+      instantVerified2x: instantEval2x.instant_verified_2x,
+      isInstantLiar: instantEval2x.is_instant_liar,
+      deliveryTimeMinutes: instantEval2x.delivery_time_minutes,
+      deliveryLabel: instantEval2x.delivery_label,
+      deliveryTimeKey: instantEval2x.delivery_time_key,
+      instantMismatchReason: instantEval2x.reason,
+      qualityScore: Math.max(0, Math.min(100, liveTrust.trust_score + clarity)),
+    });
+  }
+
   for (const c of scoredCandidates) {
+    const updated = crosscheckedIdMap.get(c.offer_id);
+    if (updated) {
+      if (!updated.is_sold_out && updated.available_qty > 0) {
+        verifiedScored.push(updated);
+      }
+    } else {
+      verifiedScored.push(c);
+    }
+  }
+
+  if (verifiedScored.length === 0) return null;
+
+  // Deduplikasi berdasarkan seller: prioritaskan 0 Hours Fresh -> Instant Verified 2x -> Tidak Berbohong -> Quality Score -> Harga Termurah
+  const sellerMap = new Map<string, typeof scoredCandidates[0]>();
+  for (const c of verifiedScored) {
     const exist = sellerMap.get(c.username);
     const cFreshRank = c.freshStatus === "verified_fresh" ? 1 : 0;
     const existFreshRank = exist?.freshStatus === "verified_fresh" ? 1 : 0;
-    const cInstRank = c.isInstant ? 1 : 0;
-    const existInstRank = exist?.isInstant ? 1 : 0;
+    const cInstRank = c.isInstant ? 2 : c.isInstantLiar ? 0 : 1;
+    const existInstRank = exist ? (exist.isInstant ? 2 : exist.isInstantLiar ? 0 : 1) : -1;
     if (
       !exist ||
       cFreshRank > existFreshRank ||
@@ -652,10 +796,20 @@ function processBestSellers(
     const netProfit = sellingPrice - cogsNet - shopeeFee;
     const netMargin = sellingPrice > 0 ? Math.round((netProfit / sellingPrice) * 1000) / 10 : 0;
 
-    let tierLabel = offer.isInstant ? "⚡ 0H + INSTANT BEST VALUE" : "⚡ BEST CLEAN VALUE";
-    let tierDesc = offer.isInstant
+    let tierLabel = offer.instantVerified2x
+      ? "⚡ 0H + INSTANT 2X VERIFIED"
+      : offer.isInstant
+      ? "⚡ 0H + INSTANT BEST VALUE"
+      : offer.isInstantLiar
+      ? "⚠️ KLAIM INSTANT PALSU (MANUAL)"
+      : "⚖️ CLEAN NON-INSTANT VALUE";
+    let tierDesc = offer.instantVerified2x
+      ? "Lolos verifikasi 2 lapis (SLS Search + Detail Offer Instant Inventory, 0 menit delay) & Anti-Hackback."
+      : offer.isInstant
       ? "Pengiriman Instant Otomatis + lolos filter Anti-Hackback & harga kompetitif."
-      : "Harga kulakan Full Access bersih termurah yang lolos filter anti-clickbait.";
+      : offer.isInstantLiar
+      ? (offer.instantMismatchReason || "Judul mencantumkan Instant, namun faktual pengiriman G2G adalah manual/tertunda.")
+      : "Harga kulakan Full Access bersih yang lolos filter anti-clickbait (pengiriman manual/antre).";
     if (tier === "ultra_safe") {
       tierLabel = offer.isInstant ? "🛡️ TOP VERIFIED • INSTANT" : "🛡️ TOP VERIFIED";
       tierDesc = `Trust Score ${trust.trust_score}/100 (${trust.trust_tier}) • Rating ${trust.seller_rating}% (${trust.seller_orders.toLocaleString("id-ID")} order).`;
@@ -675,8 +829,12 @@ function processBestSellers(
       seller_orders: trust.seller_orders,
       seller_level: trust.seller_level,
       verified: trust.verified,
-      delivery_time: trust.delivery_time,
-      is_instant_delivery: Boolean(offer.isInstant ?? offer.delivery_speed === "instant"),
+      delivery_time: offer.deliveryTimeKey || trust.delivery_time,
+      is_instant_delivery: Boolean(offer.isInstant),
+      instant_verified_2x: Boolean(offer.instantVerified2x),
+      instant_mismatch_warning: Boolean(offer.isInstantLiar),
+      instant_mismatch_reason: offer.instantMismatchReason,
+      delivery_time_minutes: offer.deliveryTimeMinutes,
       tier,
       tier_label: tierLabel,
       tier_desc: tierDesc,
@@ -685,7 +843,7 @@ function processBestSellers(
       price_usd: priceUsd,
       rating_pct: trust.seller_rating,
       reviews_count: Number(offer.total_rating ?? trust.seller_orders),
-      delivery_speed: offer.delivery_speed === "instant" ? "Instant Delivery" : "Fast Delivery",
+      delivery_speed: offer.deliveryLabel || trust.delivery_label,
       is_online: Boolean(offer.is_online),
       is_recommended: isRecommended,
       fresh_status: offer.freshStatus || trust.fresh_status || "unverified",
@@ -915,7 +1073,7 @@ export async function POST(req: NextRequest) {
         if (slug) {
           const offers = await searchG2GOffersForSlug(slug, game.title);
           if (offers.length > 0) {
-            const processed = processBestSellers(
+            const processed = await processBestSellers(
               offers,
               game.title,
               game.selling_price_shopee_idr || 100000,
@@ -942,6 +1100,7 @@ export async function POST(req: NextRequest) {
               const prevSellerPrice = Number(selectedStillExists?.price_g2g_idr || 0);
               const bestImprovesOffer =
                 !selectedStillExists ||
+                Boolean(selectedStillExists.instant_mismatch_warning) ||
                 bestCandidate.price_g2g_idr < prevSellerPrice ||
                 (bestCandidate.is_instant_delivery && !selectedStillExists.is_instant_delivery);
 
@@ -1103,7 +1262,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const processed = processBestSellers(
+    const processed = await processBestSellers(
       offers,
       targetGame.title,
       targetGame.selling_price_shopee_idr || 100000,
@@ -1136,6 +1295,7 @@ export async function POST(req: NextRequest) {
     const prevSellerPrice = Number(selectedStillExists?.price_g2g_idr || 0);
     const bestImprovesOffer =
       !selectedStillExists ||
+      Boolean(selectedStillExists.instant_mismatch_warning) ||
       bestCandidate.price_g2g_idr < prevSellerPrice ||
       (bestCandidate.is_instant_delivery && !selectedStillExists.is_instant_delivery);
 

@@ -606,3 +606,60 @@ async function notifyTelegramCatalogEvent(item: any) {
     });
   } catch (err) {}
 }
+
+export interface ShopeeUploadedEntry {
+  uploaded: boolean;
+  uploaded_at: string;
+}
+
+const SHOPEE_UPLOADED_KV_KEY = "shopee_uploaded_map";
+const bundledUploadedPath = path.resolve(process.cwd(), "data", "shopee_uploaded_status.json");
+const outputUploadedPath = path.resolve(process.cwd(), "..", "output", "shopee_uploaded_status.json");
+
+export async function readShopeeUploadedMap(): Promise<Record<string, ShopeeUploadedEntry>> {
+  if (isDbConfigured()) {
+    try {
+      const kv = await getKV(SHOPEE_UPLOADED_KV_KEY);
+      if (kv && typeof kv === "object" && !Array.isArray(kv)) {
+        return kv as Record<string, ShopeeUploadedEntry>;
+      }
+    } catch {}
+  }
+  for (const p of [bundledUploadedPath, outputUploadedPath]) {
+    try {
+      if (fs.existsSync(p)) {
+        const parsed = JSON.parse(fs.readFileSync(p, "utf-8"));
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          return parsed as Record<string, ShopeeUploadedEntry>;
+        }
+      }
+    } catch {}
+  }
+  return {};
+}
+
+export async function saveShopeeUploadedMap(
+  map: Record<string, ShopeeUploadedEntry>
+): Promise<Record<string, ShopeeUploadedEntry>> {
+  const cleanMap: Record<string, ShopeeUploadedEntry> = {};
+  for (const [k, v] of Object.entries(map || {})) {
+    if (k && v && v.uploaded) {
+      cleanMap[k] = {
+        uploaded: true,
+        uploaded_at: v.uploaded_at || new Date().toISOString(),
+      };
+    }
+  }
+  if (isDbConfigured()) {
+    await setKV(SHOPEE_UPLOADED_KV_KEY, cleanMap).catch(() => {});
+  }
+  const serialized = JSON.stringify(cleanMap, null, 2);
+  for (const p of [bundledUploadedPath, outputUploadedPath]) {
+    try {
+      const dir = path.dirname(p);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(p, serialized, "utf-8");
+    } catch {}
+  }
+  return cleanMap;
+}

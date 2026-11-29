@@ -1,7 +1,12 @@
 import fs from "fs";
 import path from "path";
 import { NextRequest, NextResponse } from "next/server";
-import { readAuthoritativeCatalog, calculateItemMetrics } from "@/lib/catalog";
+import {
+  readAuthoritativeCatalog,
+  calculateItemMetrics,
+  readShopeeUploadedMap,
+  saveShopeeUploadedMap,
+} from "@/lib/catalog";
 import {
   buildPureDigitalListingCopy,
   generateShopeeMassUpdateWorkbook,
@@ -25,11 +30,14 @@ function computeSafeShopeeStock(game: any): number {
 
 export async function GET() {
   try {
-    const raw = await readAuthoritativeCatalog();
+    const [raw, uploadedMap] = await Promise.all([
+      readAuthoritativeCatalog(),
+      readShopeeUploadedMap(),
+    ]);
     const activeOnly = raw.filter((g: any) => String(g?.status || "active").toLowerCase() !== "archived");
     const enriched = activeOnly.map(calculateItemMetrics);
 
-    const mappedRows: ShopeeMassProductInput[] = enriched.map((g: any) => {
+    const mappedRows = enriched.map((g: any) => {
       const { seoTitle, description } = buildPureDigitalListingCopy({
         title: g.title,
         platform: g.platform || "PC / Steam",
@@ -38,6 +46,7 @@ export async function GET() {
       });
 
       const safeStock = computeSafeShopeeStock(g);
+      const upEntry = uploadedMap[g.id];
       return {
         id: g.id,
         title: g.title,
@@ -54,6 +63,8 @@ export async function GET() {
         weight_grams: 1,
         shipping_active: true,
         pre_order_days: "",
+        shopee_uploaded: Boolean(upEntry?.uploaded),
+        shopee_uploaded_at: upEntry?.uploaded_at || null,
       };
     });
 
@@ -61,6 +72,7 @@ export async function GET() {
       {
         status: "success",
         count: mappedRows.length,
+        uploaded_count: mappedRows.filter((r) => r.shopee_uploaded).length,
         data: mappedRows,
       },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" } }
@@ -68,6 +80,49 @@ export async function GET() {
   } catch (err: any) {
     return NextResponse.json(
       { status: "error", message: err?.message || "Gagal menyiapkan data Mass Upload." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const gameIds: string[] = Array.isArray(body.game_ids)
+      ? body.game_ids.map((id: any) => String(id).trim()).filter(Boolean)
+      : body.game_id
+      ? [String(body.game_id).trim()]
+      : [];
+    const uploaded = Boolean(body.uploaded);
+
+    if (gameIds.length === 0) {
+      return NextResponse.json(
+        { status: "error", message: "Minimal 1 game_id diperlukan." },
+        { status: 400 }
+      );
+    }
+
+    const currentMap = await readShopeeUploadedMap();
+    const nowIso = new Date().toISOString();
+    for (const id of gameIds) {
+      if (uploaded) {
+        currentMap[id] = { uploaded: true, uploaded_at: nowIso };
+      } else {
+        delete currentMap[id];
+      }
+    }
+
+    const savedMap = await saveShopeeUploadedMap(currentMap);
+    return NextResponse.json({
+      status: "success",
+      uploaded,
+      updated_ids: gameIds,
+      uploaded_count: Object.keys(savedMap).length,
+      uploaded_map: savedMap,
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      { status: "error", message: err?.message || "Gagal memperbarui status upload Shopee." },
       { status: 500 }
     );
   }

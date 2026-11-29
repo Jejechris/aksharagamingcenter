@@ -5,6 +5,7 @@
  */
 
 import { resolveG2GProductUrl, getG2GDirectOfferUrl, getG2GGameCategoryUrl } from "@/lib/g2g";
+import { evaluateG2GInstantDelivery } from "@/lib/sellerTrust";
 
 export interface G2GLiveOfferResult {
   offer_id: string;
@@ -22,6 +23,17 @@ export interface G2GLiveOfferResult {
   rating_pct: number;
   success_orders: number;
   total_rating: number;
+  delivery_speed?: string;
+  delivery_mode?: string[];
+  delivery_method_ids?: string[];
+  delivery_speed_details?: Array<{ min?: number; max?: number; delivery_time?: number }>;
+  is_verified_instant?: boolean;
+  instant_verified_2x?: boolean;
+  is_instant_liar?: boolean;
+  delivery_time_minutes?: number;
+  delivery_label?: string;
+  delivery_time_key?: string;
+  instant_mismatch_reason?: string;
   synced_at: string;
   error?: string;
 }
@@ -184,12 +196,28 @@ export async function fetchG2GLiveOffer(offerIdOrUrl: string): Promise<G2GLiveOf
       priceIdr = Math.ceil(priceUsd * 16850 * 1.045);
     }
 
+    const rawTitle = typeof payload.title === "string" ? payload.title : undefined;
+    const rawDesc = typeof payload.description === "string" ? payload.description : undefined;
+    const deliverySpeedRaw = typeof payload.delivery_speed === "string" ? payload.delivery_speed : "manual";
+    const deliveryModeArr = Array.isArray(payload.delivery_mode) ? payload.delivery_mode : [];
+    const deliveryMethodIdsArr = Array.isArray(payload.delivery_method_ids) ? payload.delivery_method_ids : [];
+    const deliverySpeedDetailsArr = Array.isArray(payload.delivery_speed_details) ? payload.delivery_speed_details : [];
+
+    const instantCheck = evaluateG2GInstantDelivery({
+      detailDeliverySpeed: deliverySpeedRaw,
+      deliveryMode: deliveryModeArr,
+      deliveryMethodIds: deliveryMethodIdsArr,
+      deliverySpeedDetails: deliverySpeedDetailsArr,
+      offerTitle: rawTitle,
+      offerDescription: rawDesc,
+    });
+
     return {
       offer_id: payload.offer_id || offerId,
       product_url: resolveG2GProductUrl(payload.offer_id || offerId, payload.username),
       seller_name: payload.username || "G2G Seller",
-      offer_title: typeof payload.title === "string" ? payload.title : undefined,
-      offer_description: typeof payload.description === "string" ? payload.description : undefined,
+      offer_title: rawTitle,
+      offer_description: rawDesc,
       status,
       is_sold_out: isSoldOut,
       available_qty: availableQty,
@@ -200,6 +228,17 @@ export async function fetchG2GLiveOffer(offerIdOrUrl: string): Promise<G2GLiveOf
       rating_pct: Math.round((Number(payload.satisfaction_rate) || 0) * 1000) / 10,
       success_orders: Number(payload.total_success_order ?? 0),
       total_rating: Number(payload.total_rating ?? 0),
+      delivery_speed: deliverySpeedRaw,
+      delivery_mode: deliveryModeArr,
+      delivery_method_ids: deliveryMethodIdsArr,
+      delivery_speed_details: deliverySpeedDetailsArr,
+      is_verified_instant: instantCheck.is_verified_instant,
+      instant_verified_2x: instantCheck.instant_verified_2x,
+      is_instant_liar: instantCheck.is_instant_liar,
+      delivery_time_minutes: instantCheck.delivery_time_minutes,
+      delivery_label: instantCheck.delivery_label,
+      delivery_time_key: instantCheck.delivery_time_key,
+      instant_mismatch_reason: instantCheck.reason,
       synced_at: now,
     };
   } catch (err: any) {

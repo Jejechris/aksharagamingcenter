@@ -26,6 +26,11 @@ export interface SellerTrustEvaluation {
   seller_level: string;
   verified: boolean;
   delivery_time: string;
+  is_verified_instant: boolean;
+  instant_verified_2x: boolean;
+  is_instant_liar: boolean;
+  delivery_time_minutes?: number;
+  delivery_label: string;
   trust_score: number;         // 0 - 100
   trust_tier: TrustTier;
   is_hard_rejected: boolean;
@@ -36,6 +41,158 @@ export interface SellerTrustEvaluation {
   has_zero_hours?: boolean;
   has_first_email?: boolean;
   freshness_badges?: string[];
+}
+
+export interface G2GInstantVerification {
+  is_verified_instant: boolean;
+  instant_verified_2x: boolean;
+  is_instant_liar: boolean;
+  delivery_time_minutes?: number;
+  delivery_time_key: string;
+  delivery_label: string;
+  claims_instant_in_title: boolean;
+  has_desc_delay_conflict: boolean;
+  reason?: string;
+}
+
+const TITLE_INSTANT_CLAIM_RE =
+  /\b(?:instant(?:ly)?|auto[\s_-]*deliver(?:y|ed)?|instant[\s_-]*deliver(?:y|ed)?|0[\s_-]*(?:sec|secs|second|seconds|detik)|automatic\s*delivery|auto\s*send)\b/i;
+
+const DESC_DELIVERY_DELAY_RE =
+  /\b(?:delivery\s*(?:time|takes?|within|in)|deliver(?:ed)?\s*(?:within|in)|wait\s*(?:for|about|around)?|manual(?:ly)?\s*(?:send|deliver|process)|send\s*(?:within|in))\s*(?:about|approx(?:imately)?|around)?\s*\d{1,3}\s*(?:[-–~]\s*\d{1,3}\s*)?(?:min|mins|minute|minutes|hr|hrs|hour|hours|menit|jam)\b|\bmanual\s*delivery\b|\bnot\s*(?:auto|instant)\b/i;
+
+/**
+ * Validasi Instant Delivery 2 Lapis (2x Crosscheck):
+ * Lapis 1: Metadata ringkas SLS (`delivery_speed`).
+ * Lapis 2: Detail faktual offer G2G (`sls.g2g.com/offer/{id}`): `delivery_speed === "instant"`,
+ *          `delivery_mode`/`delivery_method_ids` mengandung `instant_inventory` (tidak kosong `[]`),
+ *          `delivery_speed_details` tidak memuat delay `delivery_time > 0` (mis. 10 menit),
+ *          serta cek deskripsi agar tidak bentrok dengan klaim Instant di judul.
+ */
+export function evaluateG2GInstantDelivery(params: {
+  summaryDeliverySpeed?: string | null;
+  detailDeliverySpeed?: string | null;
+  deliveryMode?: string[] | null;
+  deliveryMethodIds?: string[] | null;
+  deliverySpeedDetails?: Array<{ min?: number; max?: number; delivery_time?: number }> | null;
+  offerTitle?: string | null;
+  offerDescription?: string | null;
+}): G2GInstantVerification {
+  const sumRaw = String(params.summaryDeliverySpeed || "").trim().toLowerCase();
+  const detRaw = params.detailDeliverySpeed !== undefined && params.detailDeliverySpeed !== null
+    ? String(params.detailDeliverySpeed).trim().toLowerCase()
+    : null;
+  const hasDetail = detRaw !== null && detRaw.length > 0;
+
+  const modes = [
+    ...(Array.isArray(params.deliveryMode) ? params.deliveryMode : []),
+    ...(Array.isArray(params.deliveryMethodIds) ? params.deliveryMethodIds : []),
+  ].map((m) => String(m || "").toLowerCase().trim()).filter(Boolean);
+
+  const hasModeListFromApi =
+    Array.isArray(params.deliveryMode) || Array.isArray(params.deliveryMethodIds);
+  const hasInstantInventoryMode = modes.some(
+    (m) => m.includes("instant") || m.includes("auto")
+  );
+
+  const detailMinutes = Array.isArray(params.deliverySpeedDetails)
+    ? params.deliverySpeedDetails.reduce((max, item) => {
+        const val = Number(item?.delivery_time ?? 0);
+        return Number.isFinite(val) && val > max ? Math.round(val) : max;
+      }, 0)
+    : 0;
+
+  const titleText = String(params.offerTitle || "");
+  const descText = String(params.offerDescription || "");
+  const claimsInstantInTitle = TITLE_INSTANT_CLAIM_RE.test(titleText);
+  const hasDescDelayConflict = DESC_DELIVERY_DELAY_RE.test(descText);
+
+  const summaryExplicitManual =
+    sumRaw === "manual" ||
+    sumRaw.includes("manual") ||
+    sumRaw.includes("fast delivery") ||
+    sumRaw.includes("menit");
+  const summarySaysInstant =
+    sumRaw === "instant" ||
+    (sumRaw.includes("instant") && !sumRaw.includes("fast") && !sumRaw.includes("palsu") && !sumRaw.includes("non-instant"));
+
+  const detailExplicitManual =
+    hasDetail && (detRaw === "manual" || detRaw.includes("manual") || detRaw !== "instant");
+  const detailSaysInstant = hasDetail && detRaw === "instant";
+
+  // Crosscheck 2x:
+  // Jika data detail offer G2G tersedia, WAJIB `detailSaysInstant`, tidak ada `delivery_time > 0`,
+  // dan bila API mengembalikan daftar `delivery_mode`/`delivery_method_ids`, wajib mengandung `instant_inventory`.
+  let isVerifiedInstant = false;
+  let instantVerified2x = false;
+
+  if (hasDetail) {
+    const modePass = !hasModeListFromApi || hasInstantInventoryMode;
+    const summaryAgrees = !sumRaw || !summaryExplicitManual;
+    isVerifiedInstant =
+      detailSaysInstant &&
+      modePass &&
+      detailMinutes === 0 &&
+      !hasDescDelayConflict &&
+      summaryAgrees;
+    instantVerified2x = isVerifiedInstant;
+  } else {
+    // Tanpa detail crosscheck, jangan pernah melabeli sebagai 2x verified;
+    // hanya anggap sementara bila enum summary eksplisit "instant" dan tidak ada konflik deskripsi.
+    isVerifiedInstant = sumRaw === "instant" && !summaryExplicitManual && !hasDescDelayConflict;
+    instantVerified2x = false;
+  }
+
+  const detectedContradiction =
+    detailExplicitManual ||
+    summaryExplicitManual ||
+    detailMinutes > 0 ||
+    hasDescDelayConflict ||
+    (hasDetail && hasModeListFromApi && !hasInstantInventoryMode);
+
+  const isInstantLiar = claimsInstantInTitle && !isVerifiedInstant && detectedContradiction;
+
+  let reason: string | undefined;
+  if (isInstantLiar) {
+    if (detailMinutes > 0) {
+      reason = `Judul mengklaim Instant, namun faktual G2G butuh ~${detailMinutes} menit (${detRaw || "manual"}).`;
+    } else if (hasDescDelayConflict) {
+      reason = "Judul mengklaim Instant, namun deskripsi menyebut waktu tunggu / kirim manual.";
+    } else {
+      reason = `Judul mengklaim Instant, namun pengiriman faktual G2G adalah "${detRaw || sumRaw || "manual"}".`;
+    }
+  } else if (detailMinutes > 0) {
+    reason = `Waktu pengiriman faktual G2G: ~${detailMinutes} menit (${detRaw || "manual"}).`;
+  }
+
+  const deliveryTimeKey = isVerifiedInstant
+    ? "instant"
+    : detailMinutes > 0
+    ? `manual_${detailMinutes}m`
+    : "manual";
+
+  let deliveryLabel = "Manual / Fast Delivery";
+  if (isVerifiedInstant) {
+    deliveryLabel = instantVerified2x ? "Instant Delivery (2x Verified)" : "Instant Delivery";
+  } else if (isInstantLiar) {
+    deliveryLabel = detailMinutes > 0
+      ? `Manual (~${detailMinutes} Menit) • ⚠️ Klaim Instant Palsu`
+      : "Manual / Non-Instant • ⚠️ Klaim Instant Palsu";
+  } else if (detailMinutes > 0) {
+    deliveryLabel = `Manual (~${detailMinutes} Menit)`;
+  }
+
+  return {
+    is_verified_instant: isVerifiedInstant,
+    instant_verified_2x: instantVerified2x,
+    is_instant_liar: isInstantLiar,
+    delivery_time_minutes: detailMinutes > 0 ? detailMinutes : undefined,
+    delivery_time_key: deliveryTimeKey,
+    delivery_label: deliveryLabel,
+    claims_instant_in_title: claimsInstantInTitle,
+    has_desc_delay_conflict: hasDescDelayConflict,
+    reason,
+  };
 }
 
 const HACKBACK_SUBSTRINGS = [
@@ -381,6 +538,10 @@ export function evaluateSellerTrust(params: {
   priceIdr?: number;
   sellingPriceShopeeIdr?: number;
   deliverySpeed?: string | null;
+  detailDeliverySpeed?: string | null;
+  deliveryMode?: string[] | null;
+  deliveryMethodIds?: string[] | null;
+  deliverySpeedDetails?: Array<{ min?: number; max?: number; delivery_time?: number }> | null;
   isOnline?: boolean | null;
   sellerLevel?: string | null;
   verified?: boolean | null;
@@ -399,12 +560,17 @@ export function evaluateSellerTrust(params: {
   const stockQty = Math.max(0, Math.round(Number(params.stock ?? 0) || 0));
   const priceIdr = Math.max(0, Number(params.priceIdr ?? 0) || 0);
   const sellingPrice = Math.max(0, Number(params.sellingPriceShopeeIdr ?? 0) || 0);
-  const deliveryStr = (params.deliverySpeed || "Fast Delivery").trim();
-  const isInstantDelivery =
-    deliveryStr.toLowerCase().includes("instant") ||
-    deliveryStr.toLowerCase().includes("auto") ||
-    deliveryStr.toLowerCase().includes("0-detik");
-  const isInstant = isInstantDelivery || params.isOnline === true;
+
+  const instantEval = evaluateG2GInstantDelivery({
+    summaryDeliverySpeed: params.deliverySpeed,
+    detailDeliverySpeed: params.detailDeliverySpeed,
+    deliveryMode: params.deliveryMode,
+    deliveryMethodIds: params.deliveryMethodIds,
+    deliverySpeedDetails: params.deliverySpeedDetails,
+    offerTitle: params.offerTitle,
+    offerDescription: params.offerDescription,
+  });
+  const isInstantDelivery = instantEval.is_verified_instant;
 
   // Rumus full-digital terpusat via web/lib/pricing.ts
   const eco = calculateShopeeEconomics({
@@ -486,9 +652,11 @@ export function evaluateSellerTrust(params: {
   else if (stockQty >= 3) deliveryScore += 3;
   else if (stockQty >= 1) deliveryScore += 1;
 
-  if (isInstantDelivery) deliveryScore += 6;
-  else if (isInstant) deliveryScore += 3;
+  if (instantEval.instant_verified_2x) deliveryScore += 6;
+  else if (isInstantDelivery) deliveryScore += 4;
   else deliveryScore += 1;
+
+  const instantLiarPenalty = instantEval.is_instant_liar ? -25 : 0;
 
   const freshnessAdj = freshness
     ? freshness.is_rejected_hackback_risk
@@ -498,7 +666,7 @@ export function evaluateSellerTrust(params: {
 
   const trustScore = Math.max(
     0,
-    Math.min(100, Math.round(priceMarginScore + ratingScore + volumeScore + deliveryScore + freshnessAdj))
+    Math.min(100, Math.round(priceMarginScore + ratingScore + volumeScore + deliveryScore + freshnessAdj + instantLiarPenalty))
   );
 
   // 3 Tier Classification
@@ -529,7 +697,12 @@ export function evaluateSellerTrust(params: {
     seller_orders: ordersCount,
     seller_level: sellerLevel,
     verified,
-    delivery_time: deliveryStr,
+    delivery_time: instantEval.delivery_time_key,
+    is_verified_instant: instantEval.is_verified_instant,
+    instant_verified_2x: instantEval.instant_verified_2x,
+    is_instant_liar: instantEval.is_instant_liar,
+    delivery_time_minutes: instantEval.delivery_time_minutes,
+    delivery_label: instantEval.delivery_label,
     trust_score: trustScore,
     trust_tier: trustTier,
     is_hard_rejected: isHardRejected,

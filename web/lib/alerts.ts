@@ -8,7 +8,8 @@ export type AlertCategory =
   | "DISCOUNT_ENDED"
   | "STOCK_OUT"
   | "AUTO_PAUSED"
-  | "TECH_INCIDENT";
+  | "TECH_INCIDENT"
+  | "INSTANT_MISMATCH_FAILOVER";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 

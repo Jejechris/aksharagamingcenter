@@ -124,6 +124,13 @@ export async function GET(req: NextRequest) {
       sellerOrders: number;
       trustTier: string;
       trustScore: number;
+      isVerifiedInstant?: boolean;
+      instantVerified2x?: boolean;
+      isInstantLiar?: boolean;
+      deliveryLabel?: string;
+      deliveryTimeKey?: string;
+      deliveryTimeMinutes?: number;
+      instantMismatchReason?: string;
       error?: string;
     }> = [];
 
@@ -164,6 +171,11 @@ export async function GET(req: NextRequest) {
             stock: live.available_qty,
             priceIdr: livePriceIdr,
             sellingPriceShopeeIdr: item.sellingPriceShopeeIdr,
+            deliverySpeed: live.delivery_speed,
+            detailDeliverySpeed: live.delivery_speed,
+            deliveryMode: live.delivery_mode,
+            deliveryMethodIds: live.delivery_method_ids,
+            deliverySpeedDetails: live.delivery_speed_details,
             isOnline: live.is_online,
             offerTitle: live.offer_title || item.offerTitle,
             offerDescription: live.offer_description,
@@ -197,6 +209,13 @@ export async function GET(req: NextRequest) {
             sellerOrders: trust.seller_orders,
             trustTier: trust.trust_tier,
             trustScore: trust.trust_score,
+            isVerifiedInstant: Boolean(live.is_verified_instant),
+            instantVerified2x: Boolean(live.instant_verified_2x),
+            isInstantLiar: Boolean(live.is_instant_liar),
+            deliveryLabel: live.delivery_label,
+            deliveryTimeKey: live.delivery_time_key,
+            deliveryTimeMinutes: live.delivery_time_minutes,
+            instantMismatchReason: live.instant_mismatch_reason,
             error: live.error,
           };
         })
@@ -204,10 +223,83 @@ export async function GET(req: NextRequest) {
       auditResults.push(...batchResults);
     }
 
-    // Auto-Failover: Check for price spikes on currently selected sellers
     let catalogModified = false;
     const failoverAlerts: string[] = [];
 
+    // Sync faktual 2x Instant Delivery & Auto-Shuffle jika seller terpilih ternyata berbohong ("Instant" palsu / manual delay)
+    for (const audited of auditResults) {
+      if (audited.error || audited.status === "unknown") continue;
+      const game = catalog.find((g: any) => g.id === audited.gameId);
+      if (!game || !Array.isArray(game.sellers)) continue;
+      const sellerObj = game.sellers.find((s: any) => s.seller_id === audited.sellerId);
+      if (!sellerObj) continue;
+
+      const wasFlaggedInstant = Boolean(sellerObj.is_instant_delivery || sellerObj.delivery_time === "instant");
+      const newInstant = Boolean(audited.isVerifiedInstant);
+      const newMismatch = Boolean(audited.isInstantLiar);
+
+      if (
+        sellerObj.is_instant_delivery !== newInstant ||
+        sellerObj.instant_mismatch_warning !== newMismatch ||
+        sellerObj.instant_verified_2x !== Boolean(audited.instantVerified2x) ||
+        sellerObj.delivery_speed !== audited.deliveryLabel
+      ) {
+        sellerObj.is_instant_delivery = newInstant;
+        sellerObj.instant_verified_2x = Boolean(audited.instantVerified2x);
+        sellerObj.instant_mismatch_warning = newMismatch;
+        sellerObj.instant_mismatch_reason = audited.instantMismatchReason;
+        if (audited.deliveryTimeMinutes !== undefined) {
+          sellerObj.delivery_time_minutes = audited.deliveryTimeMinutes;
+        }
+        if (audited.deliveryTimeKey) sellerObj.delivery_time = audited.deliveryTimeKey;
+        if (audited.deliveryLabel) sellerObj.delivery_speed = audited.deliveryLabel;
+        sellerObj.trust_score = audited.trustScore;
+        sellerObj.trust_tier = audited.trustTier;
+        catalogModified = true;
+      }
+
+      if (audited.isSelected && (newMismatch || (wasFlaggedInstant && !newInstant))) {
+        const verifiedInstantBackup = game.sellers
+          .filter((s: any) => {
+            if (s.seller_id === audited.sellerId) return false;
+            const sMatch = auditResults.find((a) => a.gameId === game.id && a.sellerId === s.seller_id);
+            const isBackupRealInstant = sMatch ? Boolean(sMatch.isVerifiedInstant) : Boolean(s.is_instant_delivery && s.instant_verified_2x);
+            const bPrice = sMatch?.livePriceIdr || Number(s.price_g2g_idr || 0);
+            const bEco = calculateShopeeEconomics({
+              sellingPriceIdr: Number(game.selling_price_shopee_idr || 100000),
+              cogsIdr: bPrice,
+              presetId: "reguler",
+              packagingCostIdr: 0,
+            });
+            return (
+              isBackupRealInstant &&
+              !s.instant_mismatch_warning &&
+              Number(s.stock || 0) >= 1 &&
+              s.live_status !== "delisted" &&
+              bPrice > 0 &&
+              bEco.netMarginPct >= 5.0
+            );
+          })
+          .sort((a: any, b: any) => Number(a.price_g2g_idr || 0) - Number(b.price_g2g_idr || 0))[0];
+
+        if (verifiedInstantBackup) {
+          game.selected_seller_id = verifiedInstantBackup.seller_id;
+          catalogModified = true;
+          failoverAlerts.push(`${game.id}-instant-shuffle`);
+          await recordAlert({
+            category: "INSTANT_MISMATCH_FAILOVER",
+            severity: "warning",
+            title: `Shuffle Anti-Klaim Instant Palsu: ${game.title}`,
+            message: `${audited.sellerName} terdeteksi tidak benar-benar Instant (${audited.deliveryLabel || "manual"}). Dialihkan otomatis ke ${verifiedInstantBackup.seller_name} (Instant 2x Verified).`,
+            game_id: game.id,
+            game_title: game.title,
+            source: "cron_sentry",
+          });
+        }
+      }
+    }
+
+    // Auto-Failover: Check for price spikes on currently selected sellers
     for (const audited of auditResults) {
       if (audited.isSelected && audited.priceAlert === "MARGIN_DANGER") {
         const game = catalog.find((g: any) => g.id === audited.gameId);

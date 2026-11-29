@@ -48,6 +48,8 @@ interface MassUploadRow extends ShopeeMassProductInput {
   frame_color?: string;
   haki_risk_reason?: string;
   account_policy_risk_reason?: string;
+  shopee_uploaded?: boolean;
+  shopee_uploaded_at?: string | null;
 }
 
 export default function MassUploadStudio() {
@@ -77,6 +79,9 @@ export default function MassUploadStudio() {
   const [brokenCandidateIds, setBrokenCandidateIds] = useState<Record<string, boolean>>({});
   const [mediaStats, setMediaStats] = useState<{ totalCount: number; totalBytes: number } | null>(null);
   const [isPruningMedia, setIsPruningMedia] = useState(false);
+  const [uploadFilter, setUploadFilter] = useState<"all" | "not_uploaded" | "uploaded">("all");
+  const [lastExportedIds, setLastExportedIds] = useState<string[]>([]);
+  const [isUpdatingUploaded, setIsUpdatingUploaded] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
 
   const showToast = (msg: string, type: "success" | "error" = "success") => {
@@ -112,17 +117,20 @@ export default function MassUploadStudio() {
 
       if (massJson.status === "success" && Array.isArray(massJson.data)) {
         setRows(
-          massJson.data.map((r: ShopeeMassProductInput) => {
+          massJson.data.map((r: ShopeeMassProductInput & { shopee_uploaded?: boolean; shopee_uploaded_at?: string | null }) => {
             const cat = catalogMap.get(r.id);
             const cogsNet = Number(cat?.metrics?.cogs_net_idr || 0);
             const haki = isHighRiskHakiProduct(r.title, r.platform, r.category_type);
             const accRisk = isShopeeAccountPolicyRisk(r.category_type);
+            const isUploaded = Boolean(r.shopee_uploaded);
             return {
               ...r,
-              selected: !haki.highRisk,
+              selected: !haki.highRisk && !isUploaded,
               cogs_net_idr: cogsNet,
               haki_risk_reason: haki.highRisk ? haki.reason : undefined,
               account_policy_risk_reason: accRisk.highRisk ? accRisk.reason : undefined,
+              shopee_uploaded: isUploaded,
+              shopee_uploaded_at: r.shopee_uploaded_at || null,
             };
           })
         );
@@ -170,6 +178,59 @@ export default function MassUploadStudio() {
   }, []);
 
   const selectedRows = useMemo(() => rows.filter((r) => r.selected), [rows]);
+  const uploadedCount = useMemo(() => rows.filter((r) => r.shopee_uploaded).length, [rows]);
+  const notUploadedCount = useMemo(() => rows.filter((r) => !r.shopee_uploaded).length, [rows]);
+  const visibleRows = useMemo(() => {
+    if (uploadFilter === "not_uploaded") return rows.filter((r) => !r.shopee_uploaded);
+    if (uploadFilter === "uploaded") return rows.filter((r) => r.shopee_uploaded);
+    return rows;
+  }, [rows, uploadFilter]);
+
+  const handleToggleShopeeUploaded = async (gameIds: string[], uploaded: boolean) => {
+    const cleanIds = gameIds.filter(Boolean);
+    if (cleanIds.length === 0) return;
+    const idSet = new Set(cleanIds);
+    const nowIso = new Date().toISOString();
+
+    setIsUpdatingUploaded(true);
+    setRows((prev) =>
+      prev.map((r) =>
+        idSet.has(r.id)
+          ? {
+              ...r,
+              shopee_uploaded: uploaded,
+              shopee_uploaded_at: uploaded ? nowIso : null,
+              selected: uploaded ? false : r.selected,
+            }
+          : r
+      )
+    );
+
+    try {
+      const res = await fetch("/api/shopee/mass-upload", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ game_ids: cleanIds, uploaded }),
+      });
+      if (!res.ok) {
+        showToast("Gagal menyimpan status upload ke server.", "error");
+        await loadRows();
+      } else {
+        showToast(
+          uploaded
+            ? `✅ ${cleanIds.length} produk ditandai Sudah Upload di Shopee (otomatis di-uncheck agar tidak double).`
+            : `↩️ ${cleanIds.length} produk dikembalikan ke daftar Belum Upload.`
+        );
+        if (uploaded) {
+          setLastExportedIds((prev) => prev.filter((id) => !idSet.has(id)));
+        }
+      }
+    } catch {
+      showToast("Koneksi gagal saat menyimpan checklist upload Shopee.", "error");
+    } finally {
+      setIsUpdatingUploaded(false);
+    }
+  };
 
   const rewriteMediaOrigin = (url: string, newOrigin: string) => {
     if (!url || !newOrigin) return url;
@@ -504,6 +565,9 @@ export default function MassUploadStudio() {
           : `shopee-mass-upload-${dt}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
+      if (mode === "mass_upload") {
+        setLastExportedIds(items.map((it) => it.id));
+      }
       showToast(
         mode === "mass_update"
           ? `✅ File Mass Update Harga & Stok (.xlsx) berhasil diunduh (${items.length} produk)!`
@@ -774,19 +838,105 @@ export default function MassUploadStudio() {
             </div>
           </div>
         )}
+        {/* Banner konfirmasi setelah download Mass Upload .xlsx */}
+        {lastExportedIds.length > 0 && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-emerald-900">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                Baru saja mengekspor <strong>{lastExportedIds.length}</strong> produk ke Excel Mass Upload. Jika sudah berhasil diunggah ke Shopee Seller Centre, tandai agar tidak ikut ter-export lagi nanti:
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isUpdatingUploaded}
+                onClick={() => handleToggleShopeeUploaded(lastExportedIds, true)}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+              >
+                ✓ Tandai {lastExportedIds.length} Produk Ini Sudah Upload
+              </button>
+              <button
+                type="button"
+                onClick={() => setLastExportedIds([])}
+                className="px-2 py-1.5 rounded-lg text-emerald-700 hover:bg-emerald-100 font-medium cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Spreadsheet Preview Table (Desktop) + Responsive Cards (Mobile) */}
       <div className="app-card bg-white border border-slate-200 overflow-hidden min-w-0 max-w-full">
         <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="font-bold text-slate-800">
-            Preview Produk Siap Export ({selectedRows.length} / {rows.length} dipilih)
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="font-bold text-slate-800 mr-1">
+              Preview ({selectedRows.length} / {rows.length} dipilih)
+            </div>
+            <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setUploadFilter("all")}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
+                  uploadFilter === "all" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Semua ({rows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setUploadFilter("not_uploaded")}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
+                  uploadFilter === "not_uploaded" ? "bg-white text-amber-800 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Belum Upload ({notUploadedCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setUploadFilter("uploaded")}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-all ${
+                  uploadFilter === "uploaded" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Sudah di Shopee ({uploadedCount})
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setRows((prev) =>
+                  prev.map((r) => ({ ...r, selected: !r.shopee_uploaded && !r.haki_risk_reason }))
+                )
+              }
+              className="text-emerald-700 font-semibold hover:underline cursor-pointer"
+              title="Centang hanya game aman yang Belum Upload di Shopee"
+            >
+              Pilih Belum Upload
+            </button>
+            <span className="text-slate-300">•</span>
+            <button
+              type="button"
+              disabled={isUpdatingUploaded || selectedRows.length === 0}
+              onClick={() =>
+                handleToggleShopeeUploaded(
+                  selectedRows.map((r) => r.id),
+                  true
+                )
+              }
+              className="text-indigo-700 font-semibold hover:underline cursor-pointer disabled:opacity-40"
+            >
+              Tandai Terpilih Sudah Upload
+            </button>
+            <span className="text-slate-300">•</span>
             <button
               type="button"
               onClick={() => setRows((prev) => prev.map((r) => ({ ...r, selected: true })))}
-              className="text-emerald-700 font-semibold hover:underline"
+              className="text-slate-700 font-semibold hover:underline cursor-pointer"
             >
               Pilih Semua
             </button>
@@ -794,7 +944,7 @@ export default function MassUploadStudio() {
             <button
               type="button"
               onClick={() => setRows((prev) => prev.map((r) => ({ ...r, selected: false })))}
-              className="text-slate-600 font-semibold hover:underline"
+              className="text-slate-600 font-semibold hover:underline cursor-pointer"
             >
               Reset
             </button>
@@ -807,8 +957,12 @@ export default function MassUploadStudio() {
             <div className="p-8 text-center text-xs text-slate-400">
               Memuat katalog produk untuk Mass Upload...
             </div>
+          ) : visibleRows.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              Tidak ada produk pada filter status upload ini.
+            </div>
           ) : (
-            rows.map((row) => {
+            visibleRows.map((row) => {
               const eco = calculateShopeeEconomics({
                 sellingPriceIdr: row.price_idr,
                 cogsIdr: row.cogs_net_idr,
@@ -848,6 +1002,24 @@ export default function MassUploadStudio() {
                     >
                       Edit Teks
                     </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(row.shopee_uploaded)}
+                        onChange={(e) => handleToggleShopeeUploaded([row.id], e.target.checked)}
+                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span
+                        className={`text-[11px] font-semibold ${
+                          row.shopee_uploaded ? "text-emerald-700" : "text-slate-600"
+                        }`}
+                      >
+                        {row.shopee_uploaded ? "✓ Sudah Upload di Shopee" : "Tandai Sudah Upload di Shopee"}
+                      </span>
+                    </label>
                   </div>
 
                   <div className="space-y-1">
@@ -931,6 +1103,7 @@ export default function MassUploadStudio() {
             <thead className="bg-slate-50/70 border-b border-slate-200 text-slate-600 font-semibold">
               <tr>
                 <th className="py-2.5 px-3 w-10 text-center">Pilih</th>
+                <th className="py-2.5 px-3 w-36 text-center">Status Shopee</th>
                 <th className="py-2.5 px-3">Cover &amp; Link</th>
                 <th className="py-2.5 px-3 min-w-[260px]">Judul SEO Shopee (5–120 char)</th>
                 <th className="py-2.5 px-3 min-w-[180px]">Kategori ID</th>
@@ -943,12 +1116,18 @@ export default function MassUploadStudio() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
+                  <td colSpan={9} className="py-10 text-center text-slate-400">
                     Memuat katalog produk untuk Mass Upload...
                   </td>
                 </tr>
+              ) : visibleRows.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-10 text-center text-slate-400">
+                    Tidak ada produk pada filter status upload ini.
+                  </td>
+                </tr>
               ) : (
-                rows.map((row) => {
+                visibleRows.map((row) => {
                   const eco = calculateShopeeEconomics({
                     sellingPriceIdr: row.price_idr,
                     cogsIdr: row.cogs_net_idr,
@@ -973,6 +1152,29 @@ export default function MassUploadStudio() {
                           }
                           className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                         />
+                      </td>
+
+                      <td className="py-2.5 px-3 text-center">
+                        <label
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-all select-none ${
+                            row.shopee_uploaded
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100"
+                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                          }`}
+                          title={
+                            row.shopee_uploaded
+                              ? `Sudah diupload ke Shopee${row.shopee_uploaded_at ? " (" + new Date(row.shopee_uploaded_at).toLocaleDateString("id-ID") + ")" : ""}. Klik untuk buka kunci.`
+                              : "Centang jika game ini sudah di-upload ke Shopee Seller Centre agar tidak ikut ter-export lagi (anti double)."
+                          }
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(row.shopee_uploaded)}
+                            onChange={(e) => handleToggleShopeeUploaded([row.id], e.target.checked)}
+                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          />
+                          <span>{row.shopee_uploaded ? "Sudah Upload" : "Belum"}</span>
+                        </label>
                       </td>
 
                       <td className="py-2.5 px-3">

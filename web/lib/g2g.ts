@@ -54,6 +54,8 @@ export const G2G_CATEGORY_SLUGS: Record<string, string> = {
   forza: "forza-horizon-5-account",
   "split fiction": "split-fiction-accounts",
   "monster hunter wilds": "monster-hunter-wilds-accounts",
+  "it takes two": "it-takes-two-account",
+  "euro truck simulator": "euro-truck-simulator-2-accounts",
 };
 
 // Pemetaan seller & listing riil terverifikasi (Kategori Bersih Tanpa Query Parameter Seller)
@@ -154,6 +156,8 @@ export function resolveGameKey(gameTitle?: string): string | null {
   if (lower.includes("forza")) return "forza";
   if (lower.includes("split fiction")) return "split fiction";
   if (lower.includes("monster hunter wilds") || lower.includes("mh wilds")) return "monster hunter wilds";
+  if (lower.includes("it takes two")) return "it takes two";
+  if (lower.includes("euro truck simulator") || lower.includes("ets 2") || lower.includes("ets2")) return "euro truck simulator";
   return null;
 }
 
@@ -174,6 +178,7 @@ export function getG2GSearchKeywords(gameTitle: string): string[] {
   if (lower.includes("wukong")) return ["Black Myth: Wukong"];
 
   const cleaned = gameTitle
+    .replace(/^\s*instant\s*[-:|]*/i, " ")
     .replace(/\([^)]*\)/g, " ")
     .replace(/\b(?:standard|enhanced|deluxe|ultimate|complete|definitive|goty|private|edition)\b/gi, " ")
     .replace(/[:\-|]+/g, " ")

@@ -121,11 +121,14 @@ export default function SellerReviewModal({
           if (fs !== "verified_fresh") return false;
         }
         if (instantOnly) {
-          const isInst = Boolean(
-            s.is_instant_delivery ||
-              s.delivery_time === "instant" ||
-              String(s.delivery_speed || "").toLowerCase().includes("instant")
-          );
+          const dLow = String(s.delivery_speed || "").toLowerCase();
+          const isInst =
+            !s.instant_mismatch_warning &&
+            Boolean(
+              s.is_instant_delivery ||
+                s.delivery_time === "instant" ||
+                (dLow.includes("instant") && !dLow.includes("palsu") && !dLow.includes("manual"))
+            );
           if (!isInst) return false;
         }
         if (hideLowMargin && Number(s.net_margin_pct ?? 0) < 10) {
@@ -435,17 +438,21 @@ export default function SellerReviewModal({
                                           ✉️ First Email / OGE
                                         </span>
                                       )}
-                                      {Boolean(
+                                      {s.instant_mismatch_warning ? (
+                                        <span className="text-[10px] px-1.5 py-0.5 rounded border font-semibold bg-rose-50 text-rose-700 border-rose-200">
+                                          ⚠️ Klaim Instant Palsu ({s.delivery_time_minutes ? `${s.delivery_time_minutes}m` : "Manual"})
+                                        </span>
+                                      ) : Boolean(
                                         s.is_instant_delivery ||
                                           s.delivery_time === "instant" ||
-                                          String(s.delivery_speed || "").toLowerCase().includes("instant")
+                                          (String(s.delivery_speed || "").toLowerCase().includes("instant") && !String(s.delivery_speed || "").toLowerCase().includes("manual"))
                                       ) ? (
                                         <span className="text-[10px] px-1.5 py-0.5 rounded border font-semibold bg-amber-50 text-amber-800 border-amber-200">
-                                          ⚡ Instant Auto
+                                          ⚡ {s.instant_verified_2x ? "Instant 2x Verified" : "Instant Auto"}
                                         </span>
                                       ) : (
                                         <span className="text-[10px] px-1.5 py-0.5 rounded border font-medium bg-slate-100 text-slate-600 border-slate-200">
-                                          ⏱️ Manual
+                                          ⏱️ {s.delivery_time_minutes ? `Manual (~${s.delivery_time_minutes}m)` : "Manual"}
                                         </span>
                                       )}
                                     </>

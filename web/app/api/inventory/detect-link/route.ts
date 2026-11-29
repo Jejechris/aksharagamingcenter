@@ -8,6 +8,7 @@ import { VERIFIED_ENEBA_CATALOG, getEnebaSearchUrl } from "@/lib/eneba";
 import { fetchCleanEnebaOffers, fetchEnebaDirectProductJsonLd, cleanEnebaListingTitle } from "@/lib/marketResearch";
 import { calculateTargetSellingPrice } from "@/lib/pricing";
 import { fetchUsdToIdrRate } from "@/lib/g2gStock";
+import { evaluateG2GInstantDelivery } from "@/lib/sellerTrust";
 import {
   getG2GGameCategoryUrl,
   getG2GDirectOfferUrl,
@@ -336,7 +337,15 @@ export async function POST(req: Request) {
     const successOrders = Number(p.total_success_order ?? 0);
     const reviewsCount = Number(p.total_rating ?? 1000);
     const isOnline = Boolean(p.is_online);
-    const deliverySpeed = p.delivery_speed === "instant" ? "Instant Delivery" : "Fast Delivery (1-10 Menit)";
+    const instantEval2x = evaluateG2GInstantDelivery({
+      detailDeliverySpeed: p.delivery_speed,
+      deliveryMode: p.delivery_mode,
+      deliveryMethodIds: p.delivery_method_ids,
+      deliverySpeedDetails: p.delivery_speed_details,
+      offerTitle: p.title,
+      offerDescription: p.description,
+    });
+    const deliverySpeed = instantEval2x.delivery_label;
 
     // Canonical direct offer URL format Indonesia IDR
     const verifiedUrl = isSoldOut
