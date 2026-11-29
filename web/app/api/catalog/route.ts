@@ -502,6 +502,12 @@ export async function PATCH(req: Request) {
     if (typeof new_title === "string" && new_title.trim().length > 0) {
       game.title = new_title.trim();
     }
+    if (typeof body.platform === "string" && body.platform.trim().length > 0) {
+      game.platform = body.platform.trim();
+    }
+    if (typeof body.category === "string" && body.category.trim().length > 0) {
+      game.category = body.category.trim();
+    }
     if (selected_seller_id !== undefined) {
       game.selected_seller_id = selected_seller_id;
     }

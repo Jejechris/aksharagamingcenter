@@ -52,6 +52,8 @@ export const G2G_CATEGORY_SLUGS: Record<string, string> = {
   "sons of the forest": "sons-of-the-forest-accounts",
   helldivers: "helldivers-2-accounts",
   forza: "forza-horizon-5-account",
+  "split fiction": "split-fiction-accounts",
+  "monster hunter wilds": "monster-hunter-wilds-accounts",
 };
 
 // Pemetaan seller & listing riil terverifikasi (Kategori Bersih Tanpa Query Parameter Seller)
@@ -150,6 +152,8 @@ export function resolveGameKey(gameTitle?: string): string | null {
   if (lower.includes("sons of the forest") || lower.includes("forest")) return "sons of the forest";
   if (lower.includes("helldivers")) return "helldivers";
   if (lower.includes("forza")) return "forza";
+  if (lower.includes("split fiction")) return "split fiction";
+  if (lower.includes("monster hunter wilds") || lower.includes("mh wilds")) return "monster hunter wilds";
   return null;
 }
 
@@ -210,6 +214,9 @@ export function doesOfferMatchGameTitle(offerTitle: string, targetGameTitle: str
   }
   if (targetLow.includes("wukong") || targetLow.includes("black myth")) {
     return /\bwukong\b|\bblack\s+myth\b/i.test(offerLow);
+  }
+  if (targetLow.includes("elden ring") && !targetLow.includes("nightreign")) {
+    return /\belden\s+ring\b/i.test(offerLow) && !/\bnightreign\b/i.test(offerLow);
   }
   if (targetLow.includes("mann co") || targetLow.includes("tf2") || targetLow.includes("team fortress")) {
     return /\bmann\s+co\b|\btf\s*2\b|\bteam\s+fortress\b/i.test(offerLow);

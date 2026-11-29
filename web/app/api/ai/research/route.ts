@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callGemini } from "@/lib/gemini";
+import { callGemini, DEFAULT_MODEL } from "@/lib/gemini";
 import { getG2GSellerUrl, resolveG2GProductUrl } from "@/lib/g2g";
 import { fetchRealSteamIndonesiaPrice } from "@/lib/steamPrice";
 
@@ -182,7 +182,7 @@ Format output HARUS JSON murni tanpa markdown:
 
     return NextResponse.json({
       status: "success",
-      model_used: "gemini-2.5-flash",
+      model_used: DEFAULT_MODEL,
       recommendations: {
         title: detectedTitle,
         platform: detectedPlatform,

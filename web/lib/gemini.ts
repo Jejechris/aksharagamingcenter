@@ -2,8 +2,19 @@
 // Valid, fast production models with optional strict JSON output mode
 import { ensureRootEnvLoaded } from "@/lib/envLoader";
 
-export const DEFAULT_MODEL = process.env.GEMINI_DEFAULT_MODEL || "gemini-2.5-flash";
-const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"];
+export const DEFAULT_MODEL = process.env.GEMINI_DEFAULT_MODEL || "gemini-3.5-flash-lite";
+const BASE_FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+];
+
+function getModelCandidates(): string[] {
+  const configured = (process.env.GEMINI_DEFAULT_MODEL || DEFAULT_MODEL || "").trim();
+  const ordered = [configured, ...BASE_FALLBACK_MODELS].filter(Boolean);
+  return Array.from(new Set(ordered));
+}
 
 export interface CallGeminiOptions {
   jsonMode?: boolean;
@@ -31,7 +42,7 @@ export async function callGemini(
     generationConfig.responseMimeType = "application/json";
   }
 
-  for (const model of FALLBACK_MODELS) {
+  for (const model of getModelCandidates()) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
     const body: any = {

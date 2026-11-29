@@ -6,8 +6,7 @@ let rootEnvLoaded = false;
 /**
  * Memuat environment variables dari root `.env` monorepo (`../.env`) ke `process.env`
  * bila Next.js dijalankan dari direktori `web/`.
- * Tidak menimpa variabel `web/.env.local` yang valid, kecuali nilai yang lama kosong
- * atau token Gemini invalid `AQ.A` sementara root `.env` punya nilai baru.
+ * Tidak menimpa variabel `web/.env.local` yang sudah terdefinisi.
  */
 export function ensureRootEnvLoaded(): void {
   if (rootEnvLoaded) return;
@@ -37,12 +36,7 @@ export function ensureRootEnvLoaded(): void {
         if (!key || !val) continue;
 
         const existing = process.env[key];
-        const isStaleGeminiPlaceholder =
-          key === "GEMINI_API_KEY" &&
-          existing?.startsWith("AQ.A") &&
-          !val.startsWith("AQ.A");
-
-        if (!existing || isStaleGeminiPlaceholder) {
+        if (!existing) {
           process.env[key] = val;
         }
       }

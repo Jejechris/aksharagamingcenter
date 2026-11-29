@@ -20,9 +20,7 @@ try {
       }
       if (!key || !val) continue;
       const existing = process.env[key];
-      const shouldOverride =
-        !existing || (key === "GEMINI_API_KEY" && existing.startsWith("AQ.A") && !val.startsWith("AQ.A"));
-      if (shouldOverride) {
+      if (!existing) {
         process.env[key] = val;
       }
     }

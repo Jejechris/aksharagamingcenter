@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callGemini } from "@/lib/gemini";
+import { callGemini, DEFAULT_MODEL } from "@/lib/gemini";
 
 export async function POST(req: Request) {
   try {
@@ -39,7 +39,7 @@ Format output HARUS JSON murni tanpa markdown:
 
       return NextResponse.json({
         status: "success",
-        model: "gemini-2.5-flash",
+        model: DEFAULT_MODEL,
         data: parsed
       });
     } catch (aiErr) {
