@@ -1099,7 +1099,7 @@ export default function MassUploadStudio() {
         </div>
 
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-xs text-left min-w-[980px]">
+          <table className="w-full text-xs text-left min-w-[1160px]">
             <thead className="bg-slate-50/70 border-b border-slate-200 text-slate-600 font-semibold">
               <tr>
                 <th className="py-2.5 px-3 w-10 text-center">Pilih</th>
@@ -1107,8 +1107,8 @@ export default function MassUploadStudio() {
                 <th className="py-2.5 px-3">Cover &amp; Link</th>
                 <th className="py-2.5 px-3 min-w-[260px]">Judul SEO Shopee (5–120 char)</th>
                 <th className="py-2.5 px-3 min-w-[180px]">Kategori ID</th>
-                <th className="py-2.5 px-3 w-32">Harga (Rp)</th>
-                <th className="py-2.5 px-3 w-24">Stok</th>
+                <th className="py-2.5 px-3 min-w-[120px]">Harga (Rp)</th>
+                <th className="py-2.5 px-3 min-w-[84px]">Stok</th>
                 <th className="py-2.5 px-3">SKU &amp; Margin</th>
                 <th className="py-2.5 px-3 text-right">Deskripsi</th>
               </tr>
@@ -1303,7 +1303,7 @@ export default function MassUploadStudio() {
                         </select>
                       </td>
 
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3 min-w-[120px]">
                         <input
                           type="number"
                           value={row.price_idr}
@@ -1315,11 +1315,11 @@ export default function MassUploadStudio() {
                               )
                             )
                           }
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-slate-900 tabular-nums"
+                          className="w-24 min-w-[96px] bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-900 tabular-nums"
                         />
                       </td>
 
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3 min-w-[84px]">
                         <input
                           type="number"
                           value={row.stock}
@@ -1331,7 +1331,7 @@ export default function MassUploadStudio() {
                               )
                             )
                           }
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-900 tabular-nums"
+                          className="w-16 min-w-[64px] bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-900 tabular-nums"
                         />
                       </td>
 

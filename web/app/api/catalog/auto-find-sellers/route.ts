@@ -114,8 +114,12 @@ function getGamePriceFloor(gameTitle: string, sellingPrice: number, medianPrice:
   const lower = gameTitle.toLowerCase();
 
   // Khusus game dengan harga wajar tertentu (patokan absolut anti-scam)
-  if (lower.includes("among us")) return 15000;
+  if (lower.includes("among us")) return 12000;
   if (lower.includes("terraria")) return 12000;
+  if (lower.includes("the forest") && !lower.includes("sons of")) return 8000;
+  if (lower.includes("content warning")) return 7000;
+  if (lower.includes("don't starve") || lower.includes("dont starve")) return 9000;
+  if (lower.includes("human fall flat") || lower.includes("human: fall flat")) return 12000;
   if (lower.includes("stardew")) return 25000;
   if (lower.includes("left 4 dead")) return 20000;
   if (lower.includes("minecraft")) return 95000;

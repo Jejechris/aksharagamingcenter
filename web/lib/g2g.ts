@@ -56,6 +56,10 @@ export const G2G_CATEGORY_SLUGS: Record<string, string> = {
   "monster hunter wilds": "monster-hunter-wilds-accounts",
   "it takes two": "it-takes-two-account",
   "euro truck simulator": "euro-truck-simulator-2-accounts",
+  "the forest": "the-forest-account",
+  "content warning": "content-warning-accounts",
+  "human fall flat": "human-fall-flat-account",
+  "wallpaper engine": "wallpaper-engine-accounts",
 };
 
 // Pemetaan seller & listing riil terverifikasi (Kategori Bersih Tanpa Query Parameter Seller)
@@ -151,7 +155,11 @@ export function resolveGameKey(gameTitle?: string): string | null {
   if (lower.includes("among us")) return "among us";
   if (lower.includes("witcher")) return "witcher";
   if (lower.includes("ready or not")) return "ready or not";
-  if (lower.includes("sons of the forest") || lower.includes("forest")) return "sons of the forest";
+  if (lower.includes("sons of the forest")) return "sons of the forest";
+  if (lower.includes("the forest")) return "the forest";
+  if (lower.includes("content warning")) return "content warning";
+  if (lower.includes("human fall flat") || lower.includes("human: fall flat")) return "human fall flat";
+  if (lower.includes("wallpaper engine")) return "wallpaper engine";
   if (lower.includes("helldivers")) return "helldivers";
   if (lower.includes("forza")) return "forza";
   if (lower.includes("split fiction")) return "split fiction";
