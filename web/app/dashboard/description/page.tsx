@@ -49,9 +49,9 @@ function DescriptionMakerContent() {
   const [customArtworkUrl, setCustomArtworkUrl] = useState<string>("");
   const [isRenderingCover, setIsRenderingCover] = useState(false);
 
-  // Options toggles
+  // Options toggles (default includeFaq=false agar 100% identik dengan Batch Mass Upload Shopee)
   const [includeUnboxingSop, setIncludeUnboxingSop] = useState(true);
-  const [includeFaq, setIncludeFaq] = useState(true);
+  const [includeFaq, setIncludeFaq] = useState(false);
   const [includeActivationSteps, setIncludeActivationSteps] = useState(true);
   const [customNotes, setCustomNotes] = useState("");
 
@@ -122,7 +122,78 @@ function DescriptionMakerContent() {
     fetchCatalog();
   }, [initialGameParam]);
 
-  // Handle Preset Game Click
+  // Generate Description & Cover Recommendations (sinkron 100% dengan Shopee Mass Upload)
+  const runGenerate = useCallback(
+    async (overrides?: {
+      gameTitle?: string;
+      platform?: string;
+      category?: string;
+      price?: number;
+      useAiEnrich?: boolean;
+    }) => {
+      const targetTitle = overrides?.gameTitle ?? gameTitle;
+      if (!targetTitle.trim()) return;
+      setIsGenerating(true);
+
+      try {
+        const res = await fetch("/api/ai/description", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gameTitle: targetTitle,
+            platform: overrides?.platform ?? platform,
+            category: overrides?.category ?? category,
+            price: overrides?.price ?? price,
+            warrantyDays,
+            style,
+            includeUnboxingSop,
+            includeFaq,
+            includeActivationSteps,
+            customNotes,
+            useAiEnrich: Boolean(overrides?.useAiEnrich),
+          }),
+        });
+
+        const json = await res.json();
+        if (json.status === "success" && json.data) {
+          setSeoTitle(json.data.seo_title || "");
+          setFullDescription(json.data.full_description || "");
+          setSeoHashtags(json.data.seo_hashtags || "");
+          setQuickSpecs(json.data.quick_specs || []);
+          if (json.data.cover_recommendation) {
+            setCoverRec(json.data.cover_recommendation);
+          }
+          setGenerationSource(json.source || "mass-upload-standard");
+          showToast(
+            overrides?.useAiEnrich
+              ? "Standar Mass Upload + Sorotan Game AI berhasil disusun!"
+              : "Listing 100% Standar Shopee Mass Upload siap digunakan!"
+          );
+        } else {
+          showToast("Gagal menghasilkan deskripsi.");
+        }
+      } catch (e) {
+        console.error("Generate error:", e);
+        showToast("Terjadi kesalahan jaringan.");
+      } finally {
+        setIsGenerating(false);
+      }
+    },
+    [
+      gameTitle,
+      platform,
+      category,
+      price,
+      warrantyDays,
+      style,
+      includeUnboxingSop,
+      includeFaq,
+      includeActivationSteps,
+      customNotes,
+    ]
+  );
+
+  // Handle Preset Game Click -> State update triggers 180ms debounced Mass Upload sync cleanly
   const handleSelectPresetGame = (g: CatalogItem) => {
     setSelectedGameId(g.id);
     setGameTitle(g.title);
@@ -133,57 +204,14 @@ function DescriptionMakerContent() {
     setCoverTheme("auto");
   };
 
-  // Generate Description & Cover Recommendations
-  const handleGenerate = useCallback(async () => {
-    if (!gameTitle.trim()) return;
-    setIsGenerating(true);
-
-    try {
-      const res = await fetch("/api/ai/description", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          gameTitle,
-          platform,
-          category,
-          price,
-          warrantyDays,
-          style,
-          includeUnboxingSop,
-          includeFaq,
-          includeActivationSteps,
-          customNotes,
-        })
-      });
-
-      const json = await res.json();
-      if (json.status === "success" && json.data) {
-        setSeoTitle(json.data.seo_title || "");
-        setFullDescription(json.data.full_description || "");
-        setSeoHashtags(json.data.seo_hashtags || "");
-        setQuickSpecs(json.data.quick_specs || []);
-        if (json.data.cover_recommendation) {
-          setCoverRec(json.data.cover_recommendation);
-        }
-        setGenerationSource(json.source || "template-engine");
-        showToast("Deskripsi & Cover Standar Mass Upload Shopee berhasil disusun!");
-      } else {
-        showToast("Gagal menghasilkan deskripsi.");
-      }
-    } catch (e) {
-      console.error("Generate error:", e);
-      showToast("Terjadi kesalahan jaringan.");
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [gameTitle, platform, category, price, warrantyDays, style, includeUnboxingSop, includeFaq, includeActivationSteps, customNotes]);
-
-  // Auto-generate initial description once gameTitle is set
+  // Auto-sync deterministic Mass Upload copy when parameters change
   useEffect(() => {
-    if (gameTitle && !fullDescription) {
-      handleGenerate();
-    }
-  }, [gameTitle, fullDescription, handleGenerate]);
+    if (!gameTitle.trim()) return;
+    const timer = setTimeout(() => {
+      void runGenerate({ useAiEnrich: false });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [gameTitle, runGenerate]);
 
   // Live Shopee Compliance Audit (seragam dengan Batch Mass Upload Studio)
   const complianceFindings = useMemo(
@@ -422,14 +450,23 @@ function DescriptionMakerContent() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
-              onClick={handleGenerate}
+              onClick={() => void runGenerate({ useAiEnrich: false })}
               disabled={isGenerating || !gameTitle.trim()}
               className="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors shadow-sm flex items-center gap-2 disabled:opacity-50"
             >
-              {isGenerating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-              <span>{isGenerating ? "Sedang Menyusun..." : "Generate Ulang AI"}</span>
+              {isGenerating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+              <span>{isGenerating ? "Menyusun..." : "Standar Mass Upload"}</span>
+            </button>
+            <button
+              onClick={() => void runGenerate({ useAiEnrich: true })}
+              disabled={isGenerating || !gameTitle.trim()}
+              className="px-3.5 py-2.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-medium text-xs transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+              title="Tambahkan 1-2 kalimat sorotan fitur gameplay dari Gemini AI tanpa mengubah struktur Mass Upload"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              <span>+ Sorotan Game AI</span>
             </button>
           </div>
         </div>
@@ -857,7 +894,7 @@ function DescriptionMakerContent() {
               <div className="app-card p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span>Engine: <span className="text-slate-800 font-semibold">{generationSource === "gemini-ai" ? "Gemini 3.5 AI (Shopee Safe)" : "Standar Mass Upload"}</span></span>
+                    <span>Engine: <span className="text-slate-800 font-semibold">{generationSource === "mass-upload-ai-enriched" ? "Mass Upload + Sorotan AI" : "Standar Mass Upload (100% Sinkron)"}</span></span>
                     <span>•</span>
                     {complianceFindings.length === 0 ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
