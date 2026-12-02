@@ -34,6 +34,7 @@ import {
   renderAndHostBatchRulesSlide,
   uploadCustomCoverImage,
 } from "@/lib/batchThumbnailRenderer";
+import MassUpdatePanel from "./MassUpdatePanel";
 
 const DEFAULT_VERCEL_ORIGIN = "https://asksharagaming.vercel.app";
 
@@ -80,6 +81,7 @@ export default function MassUploadStudio() {
   const [mediaStats, setMediaStats] = useState<{ totalCount: number; totalBytes: number } | null>(null);
   const [isPruningMedia, setIsPruningMedia] = useState(false);
   const [uploadFilter, setUploadFilter] = useState<"all" | "not_uploaded" | "uploaded">("all");
+  const [studioSubMode, setStudioSubMode] = useState<"mass_upload" | "mass_update">("mass_upload");
   const [lastExportedIds, setLastExportedIds] = useState<string[]>([]);
   const [isUpdatingUploaded, setIsUpdatingUploaded] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
@@ -91,6 +93,10 @@ export default function MassUploadStudio() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("subtab") === "mass_update") {
+        setStudioSubMode("mass_update");
+      }
       const savedOrigin = localStorage.getItem("akshara_public_media_origin");
       const currentOrigin = window.location.origin;
       const isLocal = currentOrigin.includes("localhost") || currentOrigin.includes("127.0.0.1");
@@ -604,6 +610,49 @@ export default function MassUploadStudio() {
         </div>
       )}
 
+      {/* Top Sub-Mode Switcher: Mass Upload Produk Baru vs Mass Update 6-Template Shopee */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-1.5 rounded-2xl bg-slate-100 border border-slate-200">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setStudioSubMode("mass_upload")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              studioSubMode === "mass_upload"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Mass Upload Produk Baru ({notUploadedCount} Belum Upload)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudioSubMode("mass_update")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              studioSubMode === "mass_update"
+                ? "bg-orange-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Mass Update Toko Live (6 Template Shopee)</span>
+          </button>
+        </div>
+        <span className="text-[11px] font-mono text-slate-500 px-3">
+          {studioSubMode === "mass_upload"
+            ? "Template Upload Baru (2026 Pure Digital)"
+            : "Sinkron 6 Template Resmi + Auto-Delta Sentry"}
+        </span>
+      </div>
+
+      {studioSubMode === "mass_update" ? (
+        <MassUpdatePanel
+          publicOrigin={publicOrigin}
+          onToast={showToast}
+          onUploadedMapSynced={loadRows}
+        />
+      ) : (
+        <>
       {/* Top Controls Card */}
       <div className="app-card p-5 bg-white border border-slate-200 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
@@ -1691,6 +1740,8 @@ export default function MassUploadStudio() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -4,6 +4,11 @@ import os from "os";
 import { getDbCatalog, saveDbGame, deleteDbGame, isDbConfigured, getKV, setKV, getLastDbError } from "@/lib/db";
 import { resolveG2GProductUrl } from "@/lib/g2g";
 import { getEnebaProductUrl, getEnebaSearchUrl } from "@/lib/eneba";
+import {
+  buildSeededShopeeLiveStore,
+  DEFAULT_SHOPEE_TEMPLATE_TOKENS,
+  ShopeeLiveStorePayload,
+} from "@/lib/shopeeMassUpdateTemplates";
 
 // File Targets
 const bundledCatalogPath = path.resolve(process.cwd(), "data", "active_catalog.json");
@@ -662,4 +667,67 @@ export async function saveShopeeUploadedMap(
     } catch {}
   }
   return cleanMap;
+}
+
+const SHOPEE_LIVE_PRODUCTS_KV_KEY = "shopee_live_products_v1";
+const bundledLiveProductsPath = path.resolve(process.cwd(), "data", "shopee_live_products.json");
+const outputLiveProductsPath = path.resolve(process.cwd(), "..", "output", "shopee_live_products.json");
+
+export async function readShopeeLiveProducts(): Promise<ShopeeLiveStorePayload> {
+  if (isDbConfigured()) {
+    try {
+      const kv = await getKV(SHOPEE_LIVE_PRODUCTS_KV_KEY);
+      if (kv && typeof kv === "object" && kv.products && Object.keys(kv.products).length > 0) {
+        return {
+          shop_id: kv.shop_id || "1935832174",
+          tokens: { ...DEFAULT_SHOPEE_TEMPLATE_TOKENS, ...(kv.tokens || {}) },
+          products: kv.products,
+        };
+      }
+    } catch {}
+  }
+
+  for (const p of [bundledLiveProductsPath, outputLiveProductsPath]) {
+    try {
+      if (fs.existsSync(p)) {
+        const parsed = JSON.parse(fs.readFileSync(p, "utf-8"));
+        if (parsed && typeof parsed === "object" && parsed.products && Object.keys(parsed.products).length > 0) {
+          return {
+            shop_id: parsed.shop_id || "1935832174",
+            tokens: { ...DEFAULT_SHOPEE_TEMPLATE_TOKENS, ...(parsed.tokens || {}) },
+            products: parsed.products,
+          };
+        }
+      }
+    } catch {}
+  }
+
+  // First-time bootstrap from Shopee Seller Centre verified snapshot
+  const seeded = buildSeededShopeeLiveStore();
+  await saveShopeeLiveProducts(seeded);
+  return seeded;
+}
+
+export async function saveShopeeLiveProducts(
+  payload: ShopeeLiveStorePayload
+): Promise<ShopeeLiveStorePayload> {
+  const cleanPayload: ShopeeLiveStorePayload = {
+    shop_id: payload.shop_id || "1935832174",
+    tokens: { ...DEFAULT_SHOPEE_TEMPLATE_TOKENS, ...(payload.tokens || {}) },
+    products: payload.products || {},
+  };
+
+  if (isDbConfigured()) {
+    await setKV(SHOPEE_LIVE_PRODUCTS_KV_KEY, cleanPayload).catch(() => {});
+  }
+
+  const serialized = JSON.stringify(cleanPayload, null, 2);
+  for (const p of [bundledLiveProductsPath, outputLiveProductsPath]) {
+    try {
+      const dir = path.dirname(p);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(p, serialized, "utf-8");
+    } catch {}
+  }
+  return cleanPayload;
 }

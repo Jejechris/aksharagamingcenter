@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readAuthoritativeCatalog, writeAuthoritativeCatalog } from "@/lib/catalog";
+import {
+  readAuthoritativeCatalog,
+  writeAuthoritativeCatalog,
+  calculateItemMetrics,
+  readShopeeLiveProducts,
+} from "@/lib/catalog";
+import { computeShopeeMassUpdateDiffs } from "@/lib/shopeeMassUpdateTemplates";
 import { touchSupabaseKeepalive } from "@/lib/db";
 import { fetchG2GLiveOffer, extractG2GOfferId } from "@/lib/g2gStock";
 import { resolveG2GProductUrl, getG2GGameCategoryUrl } from "@/lib/g2g";
@@ -517,6 +523,41 @@ export async function GET(req: NextRequest) {
       alertsSent.push(item.offerId);
     }
 
+    // Auto-check Shopee Mass Update Delta (tiap 4/8 jam run Sentry)
+    const liveShopeeStore = await readShopeeLiveProducts().catch(() => null);
+    const enrichedForDiff = catalog.map(calculateItemMetrics);
+    const allDiffs = liveShopeeStore
+      ? computeShopeeMassUpdateDiffs({ liveStore: liveShopeeStore, catalogItems: enrichedForDiff })
+      : [];
+    const salesDeltaItems = allDiffs.filter((d) => d.needs_sales_sync);
+    const dtsDeltaItems = allDiffs.filter((d) => d.needs_dts_sync && !d.is_legacy_duplicate);
+    const archiveDeltaItems = allDiffs.filter((d) => d.needs_republish_archive);
+
+    if (salesDeltaItems.length > 0 && (catalogModified || forceAlert)) {
+      const previewList = salesDeltaItems
+        .slice(0, 6)
+        .map((d) => `• \`${d.product_name}\`: ${d.delta_reasons.join(" | ")}`)
+        .join("\n");
+      const deltaTelegramMsg =
+        `📦 *[AUTO-DELTA MASS UPDATE SHOPEE SIAP]*\n` +
+        `━━━━━━━━━━━━━━━━━━━━━━\n` +
+        `Terdeteksi *${salesDeltaItems.length} SKU Shopee* mengalami perubahan stok/harga supplier:\n` +
+        `${previewList}\n` +
+        (salesDeltaItems.length > 6 ? `• _...dan ${salesDeltaItems.length - 6} SKU lainnya_\n` : "") +
+        `\n⚡ *Aksi:* Buka *Shopee Launchpad → Mass Update (Informasi Penjualan)* untuk 1-klik download .xlsx Delta & upload ke Seller Centre.` +
+        (archiveDeltaItems.length > 0
+          ? `\n🗂️ + *${archiveDeltaItems.length} produk* siap diarsipkan via template *Tampilkan Ulang / Arsipkan*.`
+          : "");
+      await sendTelegramAlert(deltaTelegramMsg);
+      await recordAlert({
+        category: salesDeltaItems.some((d) => d.target_stock === 0) ? "STOCK_OUT" : "PRICE_SPIKE",
+        severity: salesDeltaItems.some((d) => d.target_stock === 0) ? "critical" : "warning",
+        title: `Delta Mass Update Siap (${salesDeltaItems.length} Produk Shopee)`,
+        message: `Sentry mendeteksi ${salesDeltaItems.length} perubahan stok/harga supplier yang belum disinkronkan ke Shopee. Download file Sales Info Delta di Mass Update Studio.`,
+        source: "cron_sentry",
+      });
+    }
+
     // If heartbeat requested or force alert
     if ((heartbeat || forceAlert) && alertsSent.length === 0) {
       const hbMsg = (
@@ -527,6 +568,7 @@ export async function GET(req: NextRequest) {
         + `• 🟢 Stok Aman: *${safeCount} Seller*\n`
         + `• 🟡 Stok Menipis: *${warningItems.length} Seller*\n`
         + `• 🔴 Stok Habis: *${criticalItems.length} Seller*\n`
+        + `• 📦 Antrean Delta Mass Update Shopee: *${salesDeltaItems.length} SKU*\n`
         + `━━━━━━━━━━━━━━━━━━━━━━\n`
         + `⚡ _Audit otonom dijalankan live dari server cloud Akshara._`
       );
@@ -540,6 +582,21 @@ export async function GET(req: NextRequest) {
       safeCount,
       warningCount: warningItems.length,
       criticalCount: criticalItems.length,
+      shopeeDelta: {
+        salesCount: salesDeltaItems.length,
+        dtsCount: dtsDeltaItems.length,
+        archiveCount: archiveDeltaItems.length,
+        items: salesDeltaItems.slice(0, 15).map((d) => ({
+          product_id: d.product_id,
+          catalog_id: d.catalog_id,
+          name: d.product_name,
+          shopee_price: d.shopee_price_idr,
+          target_price: d.target_price_idr,
+          shopee_stock: d.shopee_stock,
+          target_stock: d.target_stock,
+          reasons: d.delta_reasons,
+        })),
+      },
       alertsDispatched: alertsSent.length,
       alerts: [...criticalItems, ...warningItems].map((i) => ({
         game: i.gameTitle,
