@@ -43,6 +43,7 @@ export interface ShopeeLiveProductEntry {
   republish_action: string; // e.g., "" | "Arsipkan" | "Tampilkan"
   needs_basic_cleanup: boolean; // true if missing SKU Induk or legacy Article 14080 description
   is_legacy_duplicate: boolean; // true for dummy/duplicate rows (53268833539, 51668842305, 49368859166)
+  last_description?: string; // Last imported Shopee description from basic_info
   last_price_changed_at?: string | null; // Track 7-day Shopee discount penalty lock
   last_synced_at: string;
 }
@@ -116,13 +117,28 @@ export interface ShopeeMassUpdateDiffRow {
   shopee_stock: number;
   shopee_dts: number;
   shopee_weight_g: number;
+  shopee_length_cm: number;
+  shopee_width_cm: number;
+  shopee_height_cm: number;
   shopee_shipping_active: boolean;
+  shopee_shipping_fee: string;
+  shopee_republish_action: string;
+  shopee_description?: string;
   shopee_cover_cf: string;
   shopee_image_1_cf: string;
-  // Website recommended values
+  // Website recommended / editable target values
+  cogs_net_idr?: number;
+  break_even_price_idr?: number;
   target_price_idr: number;
   target_stock: number;
   target_dts: number;
+  target_weight_g: number;
+  target_length_cm: number;
+  target_width_cm: number;
+  target_height_cm: number;
+  target_shipping_active: boolean;
+  target_shipping_fee: string;
+  target_republish_action: "Arsipkan" | "Tampilkan" | "";
   target_cover_url: string;
   target_image_1_url: string;
   is_instant_supplier: boolean;
@@ -354,12 +370,27 @@ export function computeShopeeMassUpdateDiffs(params: {
       shopee_stock: entry.stock_shopee,
       shopee_dts: entry.dts_days,
       shopee_weight_g: entry.weight_grams,
+      shopee_length_cm: entry.length_cm,
+      shopee_width_cm: entry.width_cm,
+      shopee_height_cm: entry.height_cm,
       shopee_shipping_active: entry.shipping_active,
+      shopee_shipping_fee: entry.shipping_fee || "8000.00",
+      shopee_republish_action: entry.republish_action || "",
+      shopee_description: entry.last_description || "",
       shopee_cover_cf: entry.cover_image_cf,
       shopee_image_1_cf: entry.image_1_cf,
+      cogs_net_idr: matchedCatalog?.metrics?.cogs_net_idr,
+      break_even_price_idr: matchedCatalog?.metrics?.break_even_price_idr,
       target_price_idr: targetPrice,
       target_stock: targetStock,
       target_dts: targetDts,
+      target_weight_g: 1,
+      target_length_cm: 0,
+      target_width_cm: 0,
+      target_height_cm: 0,
+      target_shipping_active: true,
+      target_shipping_fee: entry.shipping_fee || "8000.00",
+      target_republish_action: needsRepublishArchive ? "Arsipkan" : "Tampilkan",
       target_cover_url: mediaOverride?.cover_url || entry.cover_image_cf,
       target_image_1_url: mediaOverride?.image_1_url || entry.image_1_cf,
       is_instant_supplier: isInstant,
@@ -570,12 +601,12 @@ export async function generateShopeeOfficialMassUpdateXlsx(params: {
           item.recommended_title || item.product_name,
           item.variation_id,
           "",
-          1,
-          0,
-          0,
-          0,
-          "Aktif",
-          "8000.00",
+          Math.max(1, Math.round(item.target_weight_g ?? 1)),
+          Math.max(0, Math.round(item.target_length_cm ?? 0)),
+          Math.max(0, Math.round(item.target_width_cm ?? 0)),
+          Math.max(0, Math.round(item.target_height_cm ?? 0)),
+          item.target_shipping_active === false ? "Tidak Aktif" : "Aktif",
+          item.target_shipping_fee || "8000.00",
           "",
         ]);
         break;
@@ -593,17 +624,22 @@ export async function generateShopeeOfficialMassUpdateXlsx(params: {
           "",
         ]);
         break;
-      case "republish":
+      case "republish": {
+        const repubAction =
+          item.target_republish_action ||
+          params.republishAction ||
+          (item.needs_republish_archive ? "Arsipkan" : "Tampilkan");
         sheet.addRow([
           item.product_id,
           item.product_name,
           sku,
           0,
-          Math.max(0, Math.round(item.shopee_stock)),
-          params.republishAction || (item.needs_republish_archive ? "Arsipkan" : "Tampilkan"),
+          Math.max(0, Math.round(item.target_stock ?? item.shopee_stock)),
+          repubAction,
           "",
         ]);
         break;
+      }
       case "media_info":
         sheet.addRow([
           item.product_id,
@@ -649,11 +685,71 @@ function cellToString(val: ExcelJS.CellValue): string {
 }
 
 /**
- * Parser Reconciler: Baca file .xlsx Mass Update Shopee (salah satu dari 6 template)
+ * Parser CSV RFC-4180 multi-line & auto-delimiter (koma atau titik-koma Excel ID) untuk file Mass Update Shopee.
+ */
+function parseRfc4180Csv(rawText: string): string[][] {
+  const text = rawText.replace(/^\uFEFF/, "");
+  const firstLine = text.split(/\r?\n/, 1)[0] || "";
+  const commaCount = (firstLine.match(/,/g) || []).length;
+  const semiCount = (firstLine.match(/;/g) || []).length;
+  const delimiter = semiCount > commaCount ? ";" : ",";
+
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\r" && next === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      i++;
+    } else if (ch === "\n" || ch === "\r") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/**
+ * Parser Reconciler: Baca file .xlsx atau .csv Mass Update Shopee (auto-deteksi 1 dari 6 template)
  * lalu kembalikan token template terbaru + patch data produk live untuk sinkronisasi ke database.
  */
 export async function parseShopeeMassUpdateWorkbook(params: {
   buffer: Buffer;
+  filename?: string;
   catalogItems: any[];
 }): Promise<{
   templateType: ShopeeMassUpdateTemplateType;
@@ -661,21 +757,47 @@ export async function parseShopeeMassUpdateWorkbook(params: {
   importedCount: number;
   entries: Array<Partial<ShopeeLiveProductEntry> & { product_id: string }>;
 }> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(params.buffer as unknown as ArrayBuffer);
-  const sheet = wb.worksheets[0];
-  if (!sheet) {
-    throw new Error("File Excel tidak memiliki worksheet yang valid.");
-  }
+  const isZipXlsx = params.buffer.length >= 2 && params.buffer[0] === 0x50 && params.buffer[1] === 0x4b;
+  const isCsv =
+    !isZipXlsx &&
+    (params.filename?.toLowerCase().endsWith(".csv") ||
+      params.buffer.toString("utf8", 0, 256).includes("et_title_"));
 
-  const row1: string[] = [];
-  const row2: string[] = [];
-  sheet.getRow(1).eachCell({ includeEmpty: true }, (cell, col) => {
-    row1[col - 1] = cellToString(cell.value).trim();
-  });
-  sheet.getRow(2).eachCell({ includeEmpty: true }, (cell, col) => {
-    row2[col - 1] = cellToString(cell.value).trim();
-  });
+  let row1: string[] = [];
+  let row2: string[] = [];
+  const dataRows: string[][] = [];
+
+  if (isCsv) {
+    const allRows = parseRfc4180Csv(params.buffer.toString("utf8"));
+    row1 = (allRows[0] || []).map((v) => v.trim());
+    row2 = (allRows[1] || []).map((v) => v.trim());
+    for (let i = 2; i < allRows.length; i++) {
+      dataRows.push((allRows[i] || []).map((v) => v.trim()));
+    }
+  } else {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(params.buffer as unknown as ArrayBuffer);
+    const sheet = wb.worksheets[0];
+    if (!sheet) {
+      throw new Error("File Excel tidak memiliki worksheet yang valid.");
+    }
+
+    sheet.getRow(1).eachCell({ includeEmpty: true }, (cell, col) => {
+      row1[col - 1] = cellToString(cell.value).trim();
+    });
+    sheet.getRow(2).eachCell({ includeEmpty: true }, (cell, col) => {
+      row2[col - 1] = cellToString(cell.value).trim();
+    });
+
+    const rowCount = sheet.rowCount;
+    for (let r = 3; r <= rowCount; r++) {
+      const vals: string[] = [];
+      sheet.getRow(r).eachCell({ includeEmpty: true }, (cell, col) => {
+        vals[col - 1] = cellToString(cell.value).trim();
+      });
+      dataRows.push(vals);
+    }
+  }
 
   const colIndexByKey = new Map<string, number>();
   row1.forEach((k, idx) => {
@@ -739,13 +861,7 @@ export async function parseShopeeMassUpdateWorkbook(params: {
   }
 
   const entries: Array<Partial<ShopeeLiveProductEntry> & { product_id: string }> = [];
-  const rowCount = sheet.rowCount;
-  for (let r = 7; r <= rowCount; r++) {
-    const vals: string[] = [];
-    sheet.getRow(r).eachCell({ includeEmpty: true }, (cell, col) => {
-      vals[col - 1] = cellToString(cell.value).trim();
-    });
-
+  for (const vals of dataRows) {
     const getVal = (key: string) => {
       const idx = colIndexByKey.get(key);
       return idx !== undefined ? (vals[idx] ?? "").trim() : "";
@@ -801,6 +917,7 @@ export async function parseShopeeMassUpdateWorkbook(params: {
 
     const descRaw = getVal("et_title_product_description");
     if (descRaw) {
+      partial.last_description = descRaw;
       const issues = auditShopeeTextSafety({
         seoTitle: productName || resolvedCatalogId || "Game Original",
         description: descRaw,

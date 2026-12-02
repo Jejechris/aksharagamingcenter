@@ -16,6 +16,7 @@ import {
   Calculator,
   ShieldAlert,
   ShoppingBag,
+  FileSpreadsheet,
   Compass,
   Key,
   FileText,
@@ -115,6 +116,12 @@ const navSections: NavSection[] = [
         badge: "1-FLOW",
       },
       {
+        label: "Shopee Mass Update",
+        href: "/dashboard/mass-update",
+        icon: <FileSpreadsheet className="w-4 h-4 shrink-0" />,
+        badge: "6-TPL",
+      },
+      {
         label: "Research Center",
         href: "/dashboard/research",
         icon: <Compass className="w-4 h-4 shrink-0" />,
@@ -173,6 +180,7 @@ const routeTitles: Record<string, string> = {
   "/dashboard/risk": "Sentry & Risk Hub",
   "/dashboard/risk-officer": "Sentry & Risk Hub",
   "/dashboard/shopee-launchpad": "Shopee Launchpad",
+  "/dashboard/mass-update": "Shopee Mass Update",
   "/dashboard/research": "Research Center",
   "/dashboard/eneba": "Eneba CDKey",
   "/dashboard/description": "Listing Studio",

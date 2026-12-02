@@ -6,6 +6,7 @@ import {
   readShopeeUploadedMap,
   saveShopeeLiveProducts,
   saveShopeeUploadedMap,
+  writeAuthoritativeCatalog,
 } from "@/lib/catalog";
 import {
   buildSeededShopeeLiveStore,
@@ -19,6 +20,83 @@ import {
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+function applyEditedRows(
+  diffs: ShopeeMassUpdateDiffRow[],
+  editedRows?: unknown
+): ShopeeMassUpdateDiffRow[] {
+  if (!Array.isArray(editedRows) || editedRows.length === 0) return diffs;
+  const editMap = new Map<string, Record<string, any>>();
+  for (const item of editedRows) {
+    if (item && typeof item === "object" && (item as any).product_id) {
+      editMap.set(String((item as any).product_id), item as Record<string, any>);
+    }
+  }
+  return diffs.map((d) => {
+    const patch = editMap.get(d.product_id);
+    if (!patch) return d;
+    return {
+      ...d,
+      parent_sku: typeof patch.parent_sku === "string" ? patch.parent_sku : d.parent_sku,
+      recommended_title:
+        typeof patch.recommended_title === "string" && patch.recommended_title.trim()
+          ? patch.recommended_title
+          : d.recommended_title,
+      recommended_description:
+        typeof patch.recommended_description === "string"
+          ? patch.recommended_description
+          : d.recommended_description,
+      target_price_idr:
+        patch.target_price_idr !== undefined && Number.isFinite(Number(patch.target_price_idr))
+          ? Math.max(99, Math.round(Number(patch.target_price_idr)))
+          : d.target_price_idr,
+      target_stock:
+        patch.target_stock !== undefined && Number.isFinite(Number(patch.target_stock))
+          ? Math.max(0, Math.round(Number(patch.target_stock)))
+          : d.target_stock,
+      target_dts:
+        patch.target_dts !== undefined && Number.isFinite(Number(patch.target_dts))
+          ? Math.max(2, Math.min(30, Math.round(Number(patch.target_dts))))
+          : d.target_dts,
+      target_weight_g:
+        patch.target_weight_g !== undefined && Number.isFinite(Number(patch.target_weight_g))
+          ? Math.max(1, Math.round(Number(patch.target_weight_g)))
+          : d.target_weight_g,
+      target_length_cm:
+        patch.target_length_cm !== undefined && Number.isFinite(Number(patch.target_length_cm))
+          ? Math.max(0, Math.round(Number(patch.target_length_cm)))
+          : d.target_length_cm,
+      target_width_cm:
+        patch.target_width_cm !== undefined && Number.isFinite(Number(patch.target_width_cm))
+          ? Math.max(0, Math.round(Number(patch.target_width_cm)))
+          : d.target_width_cm,
+      target_height_cm:
+        patch.target_height_cm !== undefined && Number.isFinite(Number(patch.target_height_cm))
+          ? Math.max(0, Math.round(Number(patch.target_height_cm)))
+          : d.target_height_cm,
+      target_shipping_active:
+        typeof patch.target_shipping_active === "boolean"
+          ? patch.target_shipping_active
+          : d.target_shipping_active,
+      target_shipping_fee:
+        typeof patch.target_shipping_fee === "string" && patch.target_shipping_fee.trim()
+          ? patch.target_shipping_fee.trim()
+          : d.target_shipping_fee,
+      target_republish_action:
+        patch.target_republish_action === "Arsipkan" ||
+        patch.target_republish_action === "Tampilkan" ||
+        patch.target_republish_action === ""
+          ? patch.target_republish_action
+          : d.target_republish_action,
+      target_cover_url:
+        typeof patch.target_cover_url === "string" ? patch.target_cover_url.trim() : d.target_cover_url,
+      target_image_1_url:
+        typeof patch.target_image_1_url === "string"
+          ? patch.target_image_1_url.trim()
+          : d.target_image_1_url,
+    };
+  });
+}
 
 function filterRowsByTemplateScope(
   diffs: ShopeeMassUpdateDiffRow[],
@@ -147,16 +225,20 @@ export async function POST(req: NextRequest) {
         filename: string;
         templateType: string;
         rowsParsed: number;
+        productIds: string[];
       }> = [];
       const newlyCheckedCatalogIds: string[] = [];
+      const detectedProductIds = new Set<string>();
       const nowIso = new Date().toISOString();
 
       for (const f of fileEntries) {
         if (!(f instanceof Blob)) continue;
+        const filename = (f as File).name || "shopee-mass-update.xlsx";
         const arrBuf = await f.arrayBuffer();
         const buf = Buffer.from(arrBuf);
         const parsed = await parseShopeeMassUpdateWorkbook({
           buffer: buf,
+          filename,
           catalogItems: enriched,
         });
 
@@ -167,7 +249,10 @@ export async function POST(req: NextRequest) {
           }
         }
 
+        const fileProductIds: string[] = [];
         for (const patch of parsed.entries) {
+          fileProductIds.push(patch.product_id);
+          detectedProductIds.add(patch.product_id);
           const existing = liveStore.products[patch.product_id];
           const merged: ShopeeLiveProductEntry = {
             product_id: patch.product_id,
@@ -193,6 +278,7 @@ export async function POST(req: NextRequest) {
             republish_action: patch.republish_action ?? existing?.republish_action ?? "",
             needs_basic_cleanup: patch.needs_basic_cleanup ?? existing?.needs_basic_cleanup ?? false,
             is_legacy_duplicate: patch.is_legacy_duplicate ?? existing?.is_legacy_duplicate ?? false,
+            last_description: patch.last_description ?? existing?.last_description,
             last_price_changed_at: existing?.last_price_changed_at || null,
             last_synced_at: nowIso,
           };
@@ -205,9 +291,10 @@ export async function POST(req: NextRequest) {
         }
 
         parsedSummary.push({
-          filename: (f as File).name || `${parsed.templateType}.xlsx`,
+          filename: filename || `${parsed.templateType}.xlsx`,
           templateType: parsed.templateType,
           rowsParsed: parsed.importedCount,
+          productIds: fileProductIds,
         });
       }
 
@@ -218,6 +305,8 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         status: "success",
+        detected_template: parsedSummary[0]?.templateType || null,
+        detected_product_ids: Array.from(detectedProductIds),
         imported_files: parsedSummary,
         total_live_products: Object.keys(liveStore.products).length,
         newly_checked_catalog_ids: newlyCheckedCatalogIds,
@@ -249,11 +338,115 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const diffs = computeShopeeMassUpdateDiffs({
+    const baseDiffs = computeShopeeMassUpdateDiffs({
       liveStore,
       catalogItems: enriched,
       mediaOverrides: body.mediaOverrides,
     });
+    const diffs = applyEditedRows(baseDiffs, body.editedRows);
+
+    if (action === "sync_to_website") {
+      const explicitIds: string[] = Array.isArray(body.product_ids)
+        ? body.product_ids.map((x: any) => String(x))
+        : Array.isArray(body.editedRows)
+        ? body.editedRows.map((x: any) => String(x?.product_id || "")).filter(Boolean)
+        : [];
+      const targetSet = new Set(explicitIds);
+      const nowIso = new Date().toISOString();
+      const catalogById = new Map<string, any>();
+      for (const g of rawCatalog) {
+        if (g?.id) catalogById.set(String(g.id), g);
+      }
+
+      let syncedShopeeCount = 0;
+      const changedCatalogIds: string[] = [];
+
+      for (const row of diffs) {
+        if (targetSet.size > 0 && !targetSet.has(row.product_id)) continue;
+        const entry = liveStore.products[row.product_id];
+        if (!entry) continue;
+
+        const linkedCatalogId = row.catalog_id || entry.catalog_id || row.parent_sku || "";
+        if (row.parent_sku) entry.parent_sku = row.parent_sku;
+        if (linkedCatalogId && !entry.catalog_id) entry.catalog_id = linkedCatalogId;
+
+        const catGame = linkedCatalogId ? catalogById.get(linkedCatalogId) : undefined;
+        let catalogTouched = false;
+
+        if (templateType === "sales_info") {
+          if (row.target_price_idr > entry.price_shopee_idr) {
+            entry.last_price_changed_at = nowIso;
+          }
+          entry.price_shopee_idr = row.target_price_idr;
+          entry.stock_shopee = row.target_stock;
+          if (catGame && catGame.selling_price_shopee_idr !== row.target_price_idr) {
+            catGame.selling_price_shopee_idr = row.target_price_idr;
+            catalogTouched = true;
+          }
+        } else if (templateType === "basic_info") {
+          entry.product_name = row.recommended_title || entry.product_name;
+          entry.last_description = row.recommended_description || entry.last_description;
+          entry.needs_basic_cleanup = false;
+          if (catGame) {
+            const cleanBaseTitle = row.recommended_title
+              .replace(/\s*\([^)]*\)\s*-\s*(Private|CD-Key|Redeem Code).*$/i, "")
+              .trim();
+            if (cleanBaseTitle && catGame.title !== cleanBaseTitle) {
+              catGame.title = cleanBaseTitle;
+              catalogTouched = true;
+            }
+          }
+        } else if (templateType === "shipping_info") {
+          entry.weight_grams = row.target_weight_g;
+          entry.length_cm = row.target_length_cm;
+          entry.width_cm = row.target_width_cm;
+          entry.height_cm = row.target_height_cm;
+          entry.shipping_active = row.target_shipping_active;
+          entry.shipping_fee = row.target_shipping_fee || "8000.00";
+        } else if (templateType === "dts_info") {
+          entry.dts_days = row.target_dts;
+        } else if (templateType === "media_info") {
+          if (row.target_cover_url) entry.cover_image_cf = row.target_cover_url;
+          if (row.target_image_1_url) entry.image_1_cf = row.target_image_1_url;
+        } else if (templateType === "republish") {
+          const repAction = row.target_republish_action || body.republishAction || "Tampilkan";
+          entry.republish_action = repAction;
+          if (catGame) {
+            const nextStatus = repAction === "Arsipkan" ? "paused" : "active";
+            if (catGame.status !== nextStatus) {
+              catGame.status = nextStatus;
+              catalogTouched = true;
+            }
+          }
+        }
+
+        if (linkedCatalogId && !uploadedMap[linkedCatalogId]?.uploaded) {
+          uploadedMap[linkedCatalogId] = { uploaded: true, uploaded_at: nowIso };
+        }
+        if (catalogTouched && linkedCatalogId) {
+          changedCatalogIds.push(linkedCatalogId);
+        }
+        entry.last_synced_at = nowIso;
+        syncedShopeeCount++;
+      }
+
+      const saves: Array<Promise<unknown>> = [
+        saveShopeeLiveProducts(liveStore),
+        saveShopeeUploadedMap(uploadedMap),
+      ];
+      if (changedCatalogIds.length > 0) {
+        saves.push(writeAuthoritativeCatalog(rawCatalog, { changedGameIds: changedCatalogIds }));
+      }
+      await Promise.all(saves);
+
+      return NextResponse.json({
+        status: "success",
+        templateType,
+        synced_shopee_count: syncedShopeeCount,
+        synced_catalog_count: changedCatalogIds.length,
+        synced_catalog_ids: changedCatalogIds,
+      });
+    }
 
     if (action === "mark_synced") {
       const targetIds: string[] = Array.isArray(body.product_ids) ? body.product_ids : [];
