@@ -44,6 +44,33 @@ function resolveTheme(title: string, platform: string) {
   if (/terraria/i.test(low)) {
     return { ...PLATFORM_THEME_MAP.steam, frame: "#047857", preferCuratedColor: true };
   }
+  if (/sons of the forest/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#1c1917", preferCuratedColor: true };
+  }
+  if (/the forest/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#14532d", preferCuratedColor: true };
+  }
+  if (/content warning/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#7c2d12", preferCuratedColor: true };
+  }
+  if (/elden ring/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#713f12", preferCuratedColor: true };
+  }
+  if (/split fiction/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#312e81", preferCuratedColor: true };
+  }
+  if (/monster hunter/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#78350f", preferCuratedColor: true };
+  }
+  if (/phasmophobia/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#1e293b", preferCuratedColor: true };
+  }
+  if (/lethal company/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#7f1d1d", preferCuratedColor: true };
+  }
+  if (/hollow knight/i.test(low)) {
+    return { ...PLATFORM_THEME_MAP.steam, frame: "#1e1b4b", preferCuratedColor: true };
+  }
   if (/\b(rockstar)\b/i.test(low)) return { ...PLATFORM_THEME_MAP.rockstar, preferCuratedColor: false };
   if (/\b(ea|ea app|electronic arts|ea sports|fifa|fc\s?2[456])\b/i.test(low)) {
     return { ...PLATFORM_THEME_MAP.ea, preferCuratedColor: false };
@@ -199,20 +226,22 @@ export async function uploadCustomCoverImage(params: {
   };
 }
 
-export async function renderAndHostBatchCover(params: {
-  id: string;
-  title: string;
-  seoTitle?: string;
-  platform: string;
-  category?: string;
-  priceIdr: number;
-  warrantyDays?: number;
-  publicOrigin: string;
-  customArtworkUrl?: string;
-  customFrameColor?: string;
-}): Promise<{
-  publicUrl: string;
-  previewDataUrl: string;
+/**
+ * Render Cover 1080x1080 Signature SMA (Clean Artwork + Curated Frame + Ambient Blur + Corner Peel + Badge Platform)
+ * langsung ke HTMLCanvasElement tertentu. Dipakai seragam oleh Mass Upload Studio dan Listing Studio (/dashboard/description).
+ */
+export async function renderSignatureCoverToCanvas(
+  canvas: HTMLCanvasElement,
+  params: {
+    title: string;
+    seoTitle?: string;
+    platform: string;
+    category?: string;
+    customArtworkUrl?: string;
+    customFrameColor?: string;
+    storeBrandName?: string;
+  }
+): Promise<{
   hasArtwork: boolean;
   artworkCandidates: ArtworkCandidate[];
   selectedArtworkUrl: string;
@@ -222,11 +251,10 @@ export async function renderAndHostBatchCover(params: {
     params.title,
     params.platform
   );
-  const storeBrandName = "Akshara Gaming Center";
+  const storeBrandName = params.storeBrandName || "Akshara Gaming Center";
 
   // Fetch official game artwork candidates via internal API
   const artworkCandidates: ArtworkCandidate[] = [];
-  let artworkSrc = "";
   let selectedArtworkUrl = "";
   try {
     const res = await fetch("/api/ai/game-artwork", {
@@ -263,7 +291,6 @@ export async function renderAndHostBatchCover(params: {
     artImg = await loadImageSafe(customProxy);
     if (artImg) {
       selectedArtworkUrl = trimmed;
-      artworkSrc = customProxy;
     }
   }
 
@@ -279,7 +306,6 @@ export async function renderAndHostBatchCover(params: {
       if (loaded) {
         artImg = loaded;
         selectedArtworkUrl = cand.rawUrl;
-        artworkSrc = cand.proxyUrl;
         break;
       }
     }
@@ -291,7 +317,6 @@ export async function renderAndHostBatchCover(params: {
       ? defaultFrame
       : extractVibrantFrameColor(artImg, defaultFrame));
 
-  const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1080;
   const ctx = canvas.getContext("2d")!;
@@ -516,15 +541,51 @@ export async function renderAndHostBatchCover(params: {
   );
   ctx.restore();
 
+  return {
+    hasArtwork: Boolean(artImg),
+    artworkCandidates,
+    selectedArtworkUrl,
+    frameColor,
+  };
+}
+
+export async function renderAndHostBatchCover(params: {
+  id: string;
+  title: string;
+  seoTitle?: string;
+  platform: string;
+  category?: string;
+  priceIdr: number;
+  warrantyDays?: number;
+  publicOrigin: string;
+  customArtworkUrl?: string;
+  customFrameColor?: string;
+}): Promise<{
+  publicUrl: string;
+  previewDataUrl: string;
+  hasArtwork: boolean;
+  artworkCandidates: ArtworkCandidate[];
+  selectedArtworkUrl: string;
+  frameColor: string;
+}> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const rendered = await renderSignatureCoverToCanvas(canvas, {
+    title: params.title,
+    seoTitle: params.seoTitle,
+    platform: params.platform,
+    category: params.category,
+    customArtworkUrl: params.customArtworkUrl,
+    customFrameColor: params.customFrameColor,
+  });
+
   const slug = `cover-${params.id}`.replace(/[^a-z0-9_-]/gi, "-").slice(0, 28);
   const publicUrl = await hostCanvasJpeg(canvas, slug, params.publicOrigin);
   return {
     publicUrl,
     previewDataUrl: canvas.toDataURL("image/jpeg", 0.78),
-    hasArtwork: Boolean(artImg),
-    artworkCandidates,
-    selectedArtworkUrl,
-    frameColor,
+    ...rendered,
   };
 }
 

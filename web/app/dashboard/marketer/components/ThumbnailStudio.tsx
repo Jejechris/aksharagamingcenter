@@ -238,14 +238,14 @@ const RULES_SLIDE_CARDS: RulesCardConfig[] = [
     accent: "#E11D48",
     titleColor: "#881337",
     bullets: [
-      ["✕ Dilarang ubah Negara / Region akun", "   minimal 2–4 minggu setelah terima."],
+      ["✕ Dilarang ubah Negara / Region produk", "   minimal 2–4 minggu setelah terima."],
       ["✕ Dilarang ubah Email atau Password", "   tanpa konfirmasi admin terlebih dulu."],
-      ["✕ Dilarang pakai cheat, mod ilegal, atau", "   melanggar ToS publisher / Shopee."],
+      ["✕ Dilarang melakukan pelanggaran", "   ketentuan resmi publisher / Shopee."],
     ],
   },
   {
     badge: "03",
-    title: "KEAMANAN AKUN",
+    title: "AKTIVASI PRIBADI AMAN",
     x: 84,
     y: 554,
     w: 444,
@@ -255,14 +255,14 @@ const RULES_SLIDE_CARDS: RulesCardConfig[] = [
     accent: "#4F46E5",
     titleColor: "#1E1B4B",
     bullets: [
-      ["• Segera amankan akun mengikuti", "  panduan resmi yang dikirim admin."],
-      ["• Aktifkan 2FA / Steam Guard setelah", "  akun terverifikasi berjalan lancar."],
-      ["• Jangan bagikan kredensial login ke", "  pihak ketiga atau publik."],
+      ["• Segera amankan lisensi mengikuti", "  kartu panduan resmi dari admin."],
+      ["• Aktifkan verifikasi 2 langkah (2FA)", "  setelah aktivasi berjalan lancar."],
+      ["• Jaga kerahasiaan data aktivasi dari", "  pihak ketiga atau publik."],
     ],
   },
   {
     badge: "04",
-    title: "TRANSAKSI & KLAIM",
+    title: "PROSEDUR PESANAN",
     x: 552,
     y: 554,
     w: 444,
@@ -272,8 +272,8 @@ const RULES_SLIDE_CARDS: RulesCardConfig[] = [
     accent: "#0F172A",
     titleColor: "#0F172A",
     bullets: [
-      ["• Semua komunikasi, panduan & klaim", "  diproses resmi via Chat Shopee."],
-      ["• Klik 'Pesanan Diterima' setelah sukses", "  login agar garansi tercatat aktif."],
+      ["• Semua panduan & klaim dibantu resmi", "  melalui layanan pelanggan toko."],
+      ["• Klik 'Pesanan Diterima' setelah sukses", "  aktivasi agar garansi tercatat aktif."],
       ["• Tim CS siap membantu kendala", "  instalasi & aktivasi setiap hari."],
     ],
   },
@@ -847,7 +847,7 @@ export default function ThumbnailStudio(props: ThumbnailStudioProps = {}) {
       // Main Banner Title & Subtitle
       ctx.fillStyle = "#0F172A";
       ctx.font = "800 28px 'Inter', sans-serif";
-      ctx.fillText("PANDUAN GARANSI & ATURAN AKUN RESMI", 84, 166);
+      ctx.fillText("PANDUAN GARANSI & AKTIVASI RESMI", 84, 166);
       ctx.fillStyle = "#475569";
       ctx.font = "500 15px 'Inter', sans-serif";
       ctx.fillText("Wajib dibaca sebelum memesan agar masa garansi penuh tetap berlaku tanpa kendala.", 84, 195);
@@ -909,7 +909,7 @@ export default function ThumbnailStudio(props: ThumbnailStudioProps = {}) {
       ctx.fillText("Butuh Bantuan atau Klaim Garansi?", 112, 922);
       ctx.fillStyle = "#CBD5E1";
       ctx.font = "500 15.5px 'Inter', sans-serif";
-      ctx.fillText("Hubungi CS Shopee Chat & siapkan No. Pesanan + Video Rekam Layar No-Cut.", 112, 956);
+      ctx.fillText("Hubungi Layanan Pelanggan Toko & siapkan No. Pesanan + Video Rekam Layar No-Cut.", 112, 956);
     }
 
     // --- COMBINED ANTI-THEFT: INNER OVERLAYS (INSIDE POSTER CLIP) ---
@@ -1856,13 +1856,19 @@ export default function ThumbnailStudio(props: ThumbnailStudioProps = {}) {
                   Tipe Akses Produk:
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {["Private", "Full Access", "Rockstar Key | Full Access", "Steam Key", "Sharing"].map((t) => (
+                  {["Private", "CD-Key", "Redeem Code", "Full Access", "Steam Key"].map((t) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => {
                         setAccessType(t);
-                        setCleanTitle(`${gameTitle} (${platform}) - ${t}`);
+                        setCleanTitle(
+                          formatCleanShopeeTitle({
+                            title: gameTitle,
+                            platform,
+                            category: t,
+                          })
+                        );
                       }}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-medium transition-all shadow-xs ${
                         accessType === t
@@ -2048,9 +2054,9 @@ export default function ThumbnailStudio(props: ThumbnailStudioProps = {}) {
                     <feDropShadow dx="-4" dy="-4" stdDeviation="6" floodColor="#000000" floodOpacity="0.4" />
                   </filter>
 
-                  {/* Ambient blur filter for landscape auto-fit */}
-                  <filter id="ambientBlur" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="24" />
+                  {/* Ambient blur filter for landscape auto-fit (optimized radius for smooth webview GPU/CPU rendering) */}
+                  <filter id="ambientBlur" x="0%" y="0%" width="100%" height="100%">
+                    <feGaussianBlur stdDeviation="8" />
                     <feColorMatrix type="matrix" values="0.7 0 0 0 0  0 0.7 0 0 0  0 0 0.7 0 0  0 0 0 1 0" />
                   </filter>
 
@@ -2190,7 +2196,7 @@ export default function ThumbnailStudio(props: ThumbnailStudioProps = {}) {
                       {`SYARAT & KETENTUAN • ${storeBrandName.toUpperCase()}`}
                     </text>
                     <text x="84" y="175" fill="#0F172A" fontSize="28" fontWeight="800" fontFamily="Inter, sans-serif">
-                      PANDUAN GARANSI &amp; ATURAN AKUN RESMI
+                      PANDUAN GARANSI &amp; AKTIVASI RESMI
                     </text>
                     <text x="84" y="200" fill="#475569" fontSize="15" fontWeight="500" fontFamily="Inter, sans-serif">
                       Wajib dibaca sebelum memesan agar masa garansi penuh tetap berlaku tanpa kendala.
@@ -2269,7 +2275,7 @@ export default function ThumbnailStudio(props: ThumbnailStudioProps = {}) {
                       Butuh Bantuan atau Klaim Garansi?
                     </text>
                     <text x="112" y="961" fill="#CBD5E1" fontSize="15.5" fontWeight="500" fontFamily="Inter, sans-serif">
-                      Hubungi CS Shopee Chat &amp; siapkan No. Pesanan + Video Unboxing No-Cut.
+                      Hubungi Layanan Pelanggan Toko &amp; siapkan No. Pesanan + Video Rekam Layar No-Cut.
                     </text>
 
                     {/* --- ANTI-THEFT: INSIDE POSTER CLIP (Rules Slide) --- */}

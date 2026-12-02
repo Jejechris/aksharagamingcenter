@@ -126,10 +126,10 @@ export function auditShopeeTextSafety(params: {
     });
   }
 
-  if (PROMO_SPAM_RE.test(title)) {
+  if (PROMO_SPAM_RE.test(title) || PROMO_SPAM_RE.test(desc)) {
     findings.push({
       severity: "warning",
-      message: "Hindari kata promosi clickbait di judul ('100% Original', 'Termurah', 'Best Seller', 'Diskon').",
+      message: "Hindari kata promosi clickbait di judul/deskripsi ('100% Original', 'Termurah', 'Best Seller', 'Diskon').",
     });
   }
 

@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import React, { useState, useEffect, useCallback, useRef, Suspense, useMemo } from "react";
 import { fetchSmartCatalog } from "@/lib/catalogClient";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import GameSelectorCombobox from "@/app/components/GameSelectorCombobox";
+import { auditShopeeTextSafety, formatCleanShopeeTitle } from "@/lib/shopeeCompliance";
+import { renderSignatureCoverToCanvas, ArtworkCandidate } from "@/lib/batchThumbnailRenderer";
 import {
   FileText, Sparkles, Copy, Check, ArrowLeft, ArrowRight, RefreshCw,
   Download, ShoppingBag, ShieldCheck, CheckCircle2, Sliders,
-  HelpCircle, AlertTriangle, Smartphone, Eye, Tag, Zap,
-  ExternalLink, Layers, Store, Award, Info, Palette, Image as ImageIcon
+  AlertTriangle, Smartphone, Tag, Zap, Store, Info, Palette, Image as ImageIcon
 } from "lucide-react";
 
 interface CatalogItem {
@@ -39,10 +40,14 @@ function DescriptionMakerContent() {
   // Input states
   const [gameTitle, setGameTitle] = useState("Minecraft: Java & Bedrock Edition");
   const [platform, setPlatform] = useState("PC / Microsoft");
-  const [category, setCategory] = useState("Account (Full Access)");
+  const [category, setCategory] = useState("Account - Private (Anti-Hackback)");
   const [price, setPrice] = useState<number>(190900);
+  const [warrantyDays, setWarrantyDays] = useState<number>(30);
   const [style, setStyle] = useState<"ultimate" | "clean" | "flash_sale" | "security">("ultimate");
-  const [coverTheme, setCoverTheme] = useState<"violet" | "emerald" | "amber" | "cyan">("violet");
+  const [coverTheme, setCoverTheme] = useState<"auto" | "violet" | "emerald" | "amber" | "cyan">("auto");
+  const [artworkCandidates, setArtworkCandidates] = useState<ArtworkCandidate[]>([]);
+  const [customArtworkUrl, setCustomArtworkUrl] = useState<string>("");
+  const [isRenderingCover, setIsRenderingCover] = useState(false);
 
   // Options toggles
   const [includeUnboxingSop, setIncludeUnboxingSop] = useState(true);
@@ -124,13 +129,8 @@ function DescriptionMakerContent() {
     setPlatform(g.platform);
     setCategory(g.category);
     setPrice(g.selling_price_shopee_idr);
-    if (g.title.toLowerCase().includes("minecraft") || g.title.toLowerCase().includes("terraria")) {
-      setCoverTheme("emerald");
-    } else if (g.title.toLowerCase().includes("gta") || g.title.toLowerCase().includes("zomboid")) {
-      setCoverTheme("amber");
-    } else {
-      setCoverTheme("violet");
-    }
+    setCustomArtworkUrl("");
+    setCoverTheme("auto");
   };
 
   // Generate Description & Cover Recommendations
@@ -147,6 +147,7 @@ function DescriptionMakerContent() {
           platform,
           category,
           price,
+          warrantyDays,
           style,
           includeUnboxingSop,
           includeFaq,
@@ -163,12 +164,9 @@ function DescriptionMakerContent() {
         setQuickSpecs(json.data.quick_specs || []);
         if (json.data.cover_recommendation) {
           setCoverRec(json.data.cover_recommendation);
-          if (json.data.cover_recommendation.theme_color) {
-            setCoverTheme(json.data.cover_recommendation.theme_color);
-          }
         }
-        setGenerationSource(json.source || "ai");
-        showToast("✨ Deskripsi & Rekomendasi Cover Shopee Berhasil Digenerate!");
+        setGenerationSource(json.source || "template-engine");
+        showToast("Deskripsi & Cover Standar Mass Upload Shopee berhasil disusun!");
       } else {
         showToast("Gagal menghasilkan deskripsi.");
       }
@@ -178,7 +176,7 @@ function DescriptionMakerContent() {
     } finally {
       setIsGenerating(false);
     }
-  }, [gameTitle, platform, category, price, style, includeUnboxingSop, includeFaq, includeActivationSteps, customNotes]);
+  }, [gameTitle, platform, category, price, warrantyDays, style, includeUnboxingSop, includeFaq, includeActivationSteps, customNotes]);
 
   // Auto-generate initial description once gameTitle is set
   useEffect(() => {
@@ -187,208 +185,57 @@ function DescriptionMakerContent() {
     }
   }, [gameTitle, fullDescription, handleGenerate]);
 
-  // Draw 1080x1080 Shopee Cover Canvas
-  const drawCoverCanvas = useCallback(() => {
+  // Live Shopee Compliance Audit (seragam dengan Batch Mass Upload Studio)
+  const complianceFindings = useMemo(
+    () =>
+      auditShopeeTextSafety({
+        seoTitle,
+        description: fullDescription,
+        baseTitle: gameTitle,
+        platform,
+        category,
+      }),
+    [seoTitle, fullDescription, gameTitle, platform, category]
+  );
+
+  // Render Signature SMA 1080x1080 Shopee Cover Canvas (seragam dengan Batch Mass Upload)
+  const renderCoverCanvas = useCallback(async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const width = 1080;
-    const height = 1080;
-    canvas.width = width;
-    canvas.height = height;
-
-    // Palette setups
-    const palettes = {
-      violet: { bg1: "#0b0814", bg2: "#1a102f", primary: "#8b5cf6", accent: "#d8b4fe", glow: "#7c3aed" },
-      emerald: { bg1: "#06130e", bg2: "#0f2d21", primary: "#10b981", accent: "#a7f3d0", glow: "#059669" },
-      amber: { bg1: "#140e06", bg2: "#2d1f0c", primary: "#f59e0b", accent: "#fde68a", glow: "#d97706" },
-      cyan: { bg1: "#061217", bg2: "#0c2833", primary: "#06b6d4", accent: "#a5f3fc", glow: "#0891b2" },
+    const THEME_FRAME_HEX: Record<string, string | undefined> = {
+      auto: undefined,
+      emerald: "#059669",
+      amber: "#b45309",
+      violet: "#1e1b4b",
+      cyan: "#0f172a",
     };
-    const pal = palettes[coverTheme] || palettes.violet;
 
-    // 1. Background Gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, pal.bg1);
-    bgGrad.addColorStop(0.5, pal.bg2);
-    bgGrad.addColorStop(1, "#09090b");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // 2. Tech Grid Lines
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < width; x += 60) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
+    setIsRenderingCover(true);
+    try {
+      const rendered = await renderSignatureCoverToCanvas(canvas, {
+        title: gameTitle,
+        seoTitle: seoTitle || formatCleanShopeeTitle({ title: gameTitle, platform, category }),
+        platform,
+        category,
+        customArtworkUrl: customArtworkUrl || undefined,
+        customFrameColor: THEME_FRAME_HEX[coverTheme],
+      });
+      setArtworkCandidates(rendered.artworkCandidates || []);
+    } catch (err) {
+      console.error("Cover render failed:", err);
+    } finally {
+      setIsRenderingCover(false);
     }
-    for (let y = 0; y < height; y += 60) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
+  }, [gameTitle, seoTitle, platform, category, coverTheme, customArtworkUrl]);
 
-    // 3. Ambient Glow Circles
-    const radGlow = ctx.createRadialGradient(width / 2, 420, 50, width / 2, 420, 480);
-    radGlow.addColorStop(0, pal.glow + "33");
-    radGlow.addColorStop(1, "transparent");
-    ctx.fillStyle = radGlow;
-    ctx.fillRect(0, 0, width, height);
-
-    // 4. Outer Border Frame
-    ctx.strokeStyle = pal.primary + "66";
-    ctx.lineWidth = 14;
-    ctx.strokeRect(28, 28, width - 56, height - 56);
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(40, 40, width - 80, height - 80);
-
-    // 5. Header Branding Bar
-    ctx.fillStyle = "rgba(24, 24, 27, 0.85)";
-    ctx.fillRect(50, 50, width - 100, 80);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 28px 'Segoe UI', Arial, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("AKSHARA GAMING CENTER", 80, 100);
-
-    ctx.fillStyle = pal.primary;
-    ctx.font = "bold 18px 'Segoe UI', Arial, sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText("OFFICIAL DIGITAL LICENSE • 100% ORIGINAL", width - 80, 100);
-
-    // 6. Platform Pill Badge
-    ctx.fillStyle = pal.primary;
-    const badgeW = 320;
-    const badgeH = 52;
-    const badgeX = (width - badgeW) / 2;
-    const badgeY = 175;
-    ctx.beginPath();
-    ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 26);
-    ctx.fill();
-
-    ctx.fillStyle = "#000000";
-    ctx.font = "900 22px 'Segoe UI', Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(platform.toUpperCase() + " • GLOBAL REGION", width / 2, badgeY + 34);
-
-    // 7. Large Game Title Box
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "900 56px 'Segoe UI', Arial, sans-serif";
-    ctx.textAlign = "center";
-
-    // Split title if long
-    const words = gameTitle.toUpperCase().split(" ");
-    let line1 = "";
-    let line2 = "";
-    if (words.length > 3) {
-      const mid = Math.ceil(words.length / 2);
-      line1 = words.slice(0, mid).join(" ");
-      line2 = words.slice(mid).join(" ");
-    } else {
-      line1 = gameTitle.toUpperCase();
-    }
-
-    if (line2) {
-      ctx.fillText(line1, width / 2, 310);
-      ctx.fillStyle = pal.accent;
-      ctx.fillText(line2, width / 2, 380);
-    } else {
-      ctx.fillText(line1, width / 2, 340);
-    }
-
-    // 8. Price Tag Highlight
-    const priceStr = formatRp(price);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-    ctx.beginPath();
-    ctx.roundRect(width / 2 - 220, 435, 440, 75, 20);
-    ctx.fill();
-    ctx.strokeStyle = pal.primary;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = "#fbbf24"; // Amber gold
-    ctx.font = "900 42px 'Segoe UI', Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(priceStr, width / 2, 488);
-
-    // 9. 4 Feature Badges (2x2 Grid)
-    const badges = [
-      { icon: "🛡️", label: "100% ORIGINAL & LEGAL", sub: "Bukan Akun Shared / Bajakan" },
-      { icon: "🔒", label: "FULL ACCESS EMAIL SENDIRI", sub: "Bebas Ganti Password & 2FA" },
-      { icon: "⭐", label: "GARANSI RESMI 30 HARI", sub: "Digital Full Access" },
-      { icon: "⚡", label: "PENGIRIMAN CEPAT KILAT", sub: "Proses Otomatis Tanpa Tunggu" },
-    ];
-
-    const boxW = 440;
-    const boxH = 110;
-    const startX = 85;
-    const gapX = 30;
-    const startY = 560;
-    const gapY = 24;
-
-    badges.forEach((b, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const bx = startX + col * (boxW + gapX);
-      const by = startY + row * (boxH + gapY);
-
-      // Card BG
-      ctx.fillStyle = "rgba(24, 24, 27, 0.75)";
-      ctx.beginPath();
-      ctx.roundRect(bx, by, boxW, boxH, 16);
-      ctx.fill();
-
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Icon & Text
-      ctx.textAlign = "left";
-      ctx.font = "bold 34px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(b.icon, bx + 24, by + 68);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 21px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(b.label, bx + 80, by + 48);
-
-      ctx.fillStyle = pal.accent;
-      ctx.font = "16px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(b.sub, bx + 80, by + 76);
-    });
-
-    // 10. Bottom Security / Seal
-    ctx.fillStyle = "rgba(24, 24, 27, 0.9)";
-    ctx.fillRect(50, 840, width - 100, 110);
-    ctx.strokeStyle = pal.primary + "44";
-    ctx.strokeRect(50, 840, width - 100, 110);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 22px 'Segoe UI', Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("AKSHARA VERIFIED SYSTEM • 100% GARANSI TOKO", width / 2, 882);
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
-    ctx.font = "16px 'Segoe UI', Arial, sans-serif";
-    ctx.fillText("Akshara Command Autonomous Verification • Standard Rasio 1:1 Shopee Feed", width / 2, 918);
-
-    // 11. Bottom Authenticity Bar
-    ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
-    ctx.font = "14px 'Segoe UI', Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("VERIFIED STORE: AKSHARA GAMING CENTER • 24/7 CUSTOMER SUPPORT", width / 2, 1010);
-
-  }, [gameTitle, platform, price, coverTheme]);
-
-  // Re-render canvas when trigger states change
+  // Re-render Signature SMA Cover when Cover Tab is active
   useEffect(() => {
-    drawCoverCanvas();
-  }, [drawCoverCanvas]);
+    if (viewTab !== "cover_canvas") return;
+    const timer = setTimeout(() => {
+      void renderCoverCanvas();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [viewTab, renderCoverCanvas]);
 
   // Download Canvas as PNG
   const handleDownloadCoverPng = () => {
@@ -398,7 +245,7 @@ function DescriptionMakerContent() {
     link.download = `shopee_cover_1080p_${gameTitle.toLowerCase().replace(/[^a-z0-9]/g, "_")}.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
-    showToast("🖼️ Cover Shopee 1080x1080 HD Berhasil Diunduh!");
+    showToast("Cover Shopee 1080x1080 HD Standar SMA berhasil diunduh!");
   };
 
   // Copy helpers
@@ -427,19 +274,21 @@ function DescriptionMakerContent() {
     } else if (type === "all") {
       setCopiedAllInOne(true);
       setTimeout(() => setCopiedAllInOne(false), 2500);
-      showToast("🚀 SEMUA (Judul + Deskripsi + Tips Cover) Berhasil Disalin!");
+      showToast("SEMUA (Judul + Deskripsi + Standar Cover) Berhasil Disalin!");
     }
   };
 
   // Master All-in-One Copy
   const handleCopyAllInOne = () => {
-    const badgesText = coverRec?.headline_badges.join(" • ") || "100% ORIGINAL • FULL ACCESS • GARANSI 30 HARI • INSTANT DELIVERY";
+    const badgesText =
+      coverRec?.headline_badges.join(" • ") ||
+      `LISENSI RESMI ORIGINAL • GARANSI TOKO ${warrantyDays} HARI • AKSES PENUH PRIBADI • AKTIVASI DIPANDU ADMIN`;
     const textAll = [
       "=== JUDUL SHOPEE (MAKS 120 KARAKTER) ===",
       seoTitle,
       "",
       "=== REKOMENDASI COVER SHOPEE (1080x1080 PX) ===",
-      `Rasio: 1:1 (Standar Shopee Feed)`,
+      `Rasio: 1:1 (Signature SMA Clean Artwork)`,
       `Headline Badges: ${badgesText}`,
       `Prompt AI: ${coverRec?.ai_image_prompt || ""}`,
       "",
@@ -455,13 +304,15 @@ function DescriptionMakerContent() {
 
   // Download as TXT
   const handleDownloadTxt = () => {
-    const badgesText = coverRec?.headline_badges.join(" • ") || "100% ORIGINAL • FULL ACCESS • GARANSI 30 HARI • INSTANT DELIVERY";
+    const badgesText =
+      coverRec?.headline_badges.join(" • ") ||
+      `LISENSI RESMI ORIGINAL • GARANSI TOKO ${warrantyDays} HARI • AKSES PENUH PRIBADI • AKTIVASI DIPANDU ADMIN`;
     const fileData = [
       "=== JUDUL SHOPEE (MAX 120 KARAKTER) ===",
       seoTitle,
       "",
       "=== REKOMENDASI COVER 1080x1080 ===",
-      `Rasio: 1:1`,
+      `Rasio: 1:1 (Signature SMA)`,
       `Badges: ${badgesText}`,
       `AI Image Prompt: ${coverRec?.ai_image_prompt || ""}`,
       "",
@@ -680,14 +531,35 @@ function DescriptionMakerContent() {
                       onChange={(e) => setPlatform(e.target.value)}
                       className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors cursor-pointer"
                     >
-                      <option value="Steam">Steam</option>
-                      <option value="PC / Microsoft">PC / Microsoft</option>
-                      <option value="Rockstar / Steam">Rockstar Games</option>
-                      <option value="EA App / PC">EA App / Origin</option>
-                      <option value="PlayStation 5">PlayStation 5</option>
-                      <option value="Xbox Series X/S">Xbox Series</option>
-                      <option value="Steam Trade">Steam Trade (Keys)</option>
-                      <option value="Epic Games">Epic Games</option>
+                      {[
+                        "Steam",
+                        "PC / Steam",
+                        "PC / Microsoft",
+                        "Rockstar / Steam",
+                        "EA App / PC",
+                        "PlayStation 5",
+                        "Xbox Series X/S",
+                        "Steam Trade",
+                        "Epic Games",
+                        ...(platform &&
+                        ![
+                          "Steam",
+                          "PC / Steam",
+                          "PC / Microsoft",
+                          "Rockstar / Steam",
+                          "EA App / PC",
+                          "PlayStation 5",
+                          "Xbox Series X/S",
+                          "Steam Trade",
+                          "Epic Games",
+                        ].includes(platform)
+                          ? [platform]
+                          : []),
+                      ].map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -698,37 +570,72 @@ function DescriptionMakerContent() {
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors cursor-pointer"
                     >
-                      <option value="Account (Full Access)">Full Access Account</option>
-                      <option value="Digital Key / CDKey">Digital CDKey (Global)</option>
-                      <option value="Steam Gift">Steam Gift</option>
-                      <option value="In-Game Asset / Key">Item In-Game / Key</option>
+                      {[
+                        { value: "Account - Private (Anti-Hackback)", label: "Lisensi Private Pribadi (- Private)" },
+                        { value: "Redeem Code / CD-Key", label: "Redeem Code / Voucher (- Redeem Code)" },
+                        { value: "Digital Key / CDKey", label: "CD-Key Original Resmi (- CD-Key)" },
+                        { value: "Digital License", label: "Digital License Standar" },
+                        { value: "Account (Full Access)", label: "Full Access Private" },
+                        { value: "Steam Gift", label: "Steam Gift" },
+                        ...(category &&
+                        ![
+                          "Account - Private (Anti-Hackback)",
+                          "Redeem Code / CD-Key",
+                          "Digital Key / CDKey",
+                          "Digital License",
+                          "Account (Full Access)",
+                          "Steam Gift",
+                        ].includes(category)
+                          ? [{ value: category, label: category }]
+                          : []),
+                      ].map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-slate-600 mb-1 font-medium">Harga Jual Shopee (IDR)</label>
+                    <label className="block text-slate-600 mb-1 font-medium">Harga Jual (IDR)</label>
                     <input
                       type="number"
                       step="1000"
                       value={price}
                       onChange={(e) => setPrice(Number(e.target.value))}
-                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-slate-600 mb-1 font-medium">Tema Warna Cover</label>
+                    <label className="block text-slate-600 mb-1 font-medium">Garansi (Hari)</label>
+                    <select
+                      value={warrantyDays}
+                      onChange={(e) => setWarrantyDays(Number(e.target.value))}
+                      className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors cursor-pointer"
+                    >
+                      <option value={7}>7 Hari</option>
+                      <option value={14}>14 Hari</option>
+                      <option value={30}>30 Hari</option>
+                      <option value={90}>90 Hari</option>
+                      <option value={365}>365 Hari</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 mb-1 font-medium">Frame Cover SMA</label>
                     <select
                       value={coverTheme}
                       onChange={(e: any) => setCoverTheme(e.target.value)}
-                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors cursor-pointer"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors cursor-pointer"
                     >
-                      <option value="violet">💜 Violet Dark Tech</option>
-                      <option value="emerald">💚 Emerald Pro</option>
-                      <option value="amber">💛 Amber Gold</option>
-                      <option value="cyan">💙 Cyan Cyber</option>
+                      <option value="auto">Auto SMA (Ikut Game)</option>
+                      <option value="emerald">Emerald Pro</option>
+                      <option value="amber">Amber Gold</option>
+                      <option value="violet">Violet Deep</option>
+                      <option value="cyan">Obsidian Slate</option>
                     </select>
                   </div>
                 </div>
@@ -739,7 +646,7 @@ function DescriptionMakerContent() {
             <div className="app-card p-5 space-y-4">
               <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-600" />
-                Gaya Penulisan (Tone & Style)
+                Format &amp; Gaya (Standar Mass Upload)
               </h2>
 
               <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -752,10 +659,8 @@ function DescriptionMakerContent() {
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
-                  <div className="font-bold flex items-center gap-1.5">
-                    <span>💎 Top Seller</span>
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Visual emoji lengkap, rapi, pembatas baris, konversi tertinggi.</p>
+                  <div className="font-bold">Standar Mass Upload</div>
+                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Format resmi pure-digital seragam Shopee Mass Upload (bebas filter 14080).</p>
                 </button>
 
                 <button
@@ -767,10 +672,8 @@ function DescriptionMakerContent() {
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
-                  <div className="font-bold flex items-center gap-1.5">
-                    <span>🛡️ Anti-Hackback</span>
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Fokus ke keamanan akun, full access, dan proteksi toko.</p>
+                  <div className="font-bold">Fokus Keamanan</div>
+                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Menekankan proteksi pribadi, 2FA, dan syarat klaim garansi resmi.</p>
                 </button>
 
                 <button
@@ -782,10 +685,8 @@ function DescriptionMakerContent() {
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
-                  <div className="font-bold flex items-center gap-1.5">
-                    <span>🔥 Promo Urgency</span>
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Diskon terbatas, dorong pembeli langsung checkout.</p>
+                  <div className="font-bold">Ringkas Persuasif</div>
+                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Ringkas padat, menonjolkan keaslian lisensi dan garansi toko.</p>
                 </button>
 
                 <button
@@ -797,10 +698,8 @@ function DescriptionMakerContent() {
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
-                  <div className="font-bold flex items-center gap-1.5">
-                    <span>⚡ Clean & Minimal</span>
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Singkat, padat, elegan, fokus ke spesifikasi to-the-point.</p>
+                  <div className="font-bold">Minimalis Cepat</div>
+                  <p className="text-[10px] text-slate-500 mt-1 leading-snug">Singkat, padat, rapi, fokus pada detail spesifikasi dan aktivasi.</p>
                 </button>
               </div>
             </div>
@@ -820,7 +719,7 @@ function DescriptionMakerContent() {
                     onChange={(e) => setIncludeUnboxingSop(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                   />
-                  <span className="font-medium">⚠️ Sertakan SOP Video Rekaman Layar (Anti-Fraud No-Cut)</span>
+                  <span className="font-medium">Sertakan SOP Video Rekaman Layar (Anti-Fraud No-Cut)</span>
                 </label>
 
                 <label className="flex items-center gap-2.5 cursor-pointer text-slate-700 hover:text-slate-900 transition-colors">
@@ -830,7 +729,7 @@ function DescriptionMakerContent() {
                     onChange={(e) => setIncludeFaq(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                   />
-                  <span className="font-medium">❓ Sertakan FAQ Pembeli (Ready stok, VPN, dll)</span>
+                  <span className="font-medium">Sertakan FAQ Pembeli (Ready stok, region, garansi)</span>
                 </label>
 
                 <label className="flex items-center gap-2.5 cursor-pointer text-slate-700 hover:text-slate-900 transition-colors">
@@ -840,7 +739,7 @@ function DescriptionMakerContent() {
                     onChange={(e) => setIncludeActivationSteps(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                   />
-                  <span className="font-medium">🚀 Sertakan Panduan Aktivasi 3 Langkah</span>
+                  <span className="font-medium">Sertakan Panduan Aktivasi Resmi</span>
                 </label>
               </div>
 
@@ -956,11 +855,21 @@ function DescriptionMakerContent() {
             {/* TAB 1: Text Editor */}
             {viewTab === "editor" && (
               <div className="app-card p-5 space-y-3">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <div className="flex items-center gap-2">
-                    <span>Engine: <span className="text-slate-800 font-semibold">{generationSource === "gemini-ai" ? "Gemini 3.5 AI" : "Akshara E-Com Engine"}</span></span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>Engine: <span className="text-slate-800 font-semibold">{generationSource === "gemini-ai" ? "Gemini 3.5 AI (Shopee Safe)" : "Standar Mass Upload"}</span></span>
                     <span>•</span>
-                    <span>Format: Shopee Indonesia Standard</span>
+                    {complianceFindings.length === 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        LOLOS AUDIT SHOPEE (0 Pelanggaran)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        {complianceFindings.length} Catatan Compliance
+                      </span>
+                    )}
                   </div>
                   <span className={`px-2 py-0.5 rounded font-semibold tabular-nums ${
                     fullDescription.length <= 3000 ? "text-emerald-700 bg-emerald-50 border border-emerald-200" : "text-rose-700 bg-rose-50 border border-rose-200"
@@ -968,6 +877,17 @@ function DescriptionMakerContent() {
                     {fullDescription.length} / 3000 Karakter
                   </span>
                 </div>
+
+                {complianceFindings.length > 0 && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                    {complianceFindings.map((item, idx) => (
+                      <div key={idx} className={`text-[11px] flex items-start gap-1.5 ${item.severity === "error" ? "text-rose-700 font-semibold" : "text-amber-800"}`}>
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{item.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <textarea
                   rows={20}
@@ -979,21 +899,29 @@ function DescriptionMakerContent() {
               </div>
             )}
 
-            {/* TAB 2: Rekomendasi Cover & Banner Canvas 1080x1080 */}
+            {/* TAB 2: Signature SMA 1080x1080 Cover Studio */}
             {viewTab === "cover_canvas" && (
               <div className="app-card p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                       <ImageIcon className="w-4 h-4 text-purple-600" />
-                      Rekomendasi Cover Shopee (Rasio 1:1 • 1080x1080 px)
+                      Cover Signature SMA (1:1 • 1080x1080 px)
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Standar rasio kotak 1:1 feeds Shopee dengan kontras tinggi & badge garansi resmi.
+                      Seragam 100% dengan Batch Mass Upload: artwork resmi game, corner peel, emblem platform, dan bebas spam OCR Shopee.
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => void renderCoverCanvas()}
+                      disabled={isRenderingCover}
+                      className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRenderingCover ? "animate-spin" : ""}`} />
+                      <span>{isRenderingCover ? "Merender..." : "Refresh Artwork"}</span>
+                    </button>
                     <button
                       onClick={handleDownloadCoverPng}
                       className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs flex items-center gap-2 shadow-sm transition-colors"
@@ -1006,7 +934,7 @@ function DescriptionMakerContent() {
 
                 {/* Canvas Render Element */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                  
+
                   {/* Left: Canvas Live Preview Box */}
                   <div className="md:col-span-6 flex flex-col items-center">
                     <div className="w-full max-w-[360px] aspect-square rounded-2xl overflow-hidden border-2 border-slate-300 shadow-md bg-slate-950 relative group">
@@ -1016,39 +944,72 @@ function DescriptionMakerContent() {
                         onClick={handleDownloadCoverPng}
                         title="Klik untuk mengunduh gambar cover 1080x1080 PNG"
                       />
-                      <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-medium gap-2 pointer-events-none">
-                        <Download className="w-4 h-4" /> Klik untuk Unduh PNG
-                      </div>
+                      {isRenderingCover && (
+                        <div className="absolute inset-0 bg-slate-950/75 flex flex-col items-center justify-center text-white text-xs font-medium gap-2">
+                          <RefreshCw className="w-5 h-5 animate-spin text-emerald-400" />
+                          <span>Memuat Artwork Resmi SMA...</span>
+                        </div>
+                      )}
+                      {!isRenderingCover && (
+                        <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-medium gap-2 pointer-events-none">
+                          <Download className="w-4 h-4" /> Klik untuk Unduh PNG
+                        </div>
+                      )}
                     </div>
                     <span className="text-[11px] text-slate-500 mt-2">
-                      💡 Resolusi asli: 1080x1080 px (Ultra HD Sharp)
+                      Resolusi asli: 1080x1080 px (Signature SMA Clean Artwork)
                     </span>
+
+                    {artworkCandidates.length > 1 && (
+                      <div className="w-full max-w-[360px] mt-3 space-y-1.5">
+                        <span className="text-[11px] font-semibold text-slate-700 block">
+                          Pilih Alternatif Artwork Resmi ({artworkCandidates.length}):
+                        </span>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {artworkCandidates.slice(0, 4).map((cand) => (
+                            <button
+                              key={cand.id}
+                              type="button"
+                              onClick={() => setCustomArtworkUrl(cand.rawUrl)}
+                              className={`aspect-square rounded-lg overflow-hidden border-2 transition-all ${
+                                customArtworkUrl === cand.rawUrl
+                                  ? "border-emerald-600 ring-2 ring-emerald-500/30"
+                                  : "border-slate-200 hover:border-slate-400"
+                              }`}
+                              title={cand.label}
+                            >
+                              <img src={cand.proxyUrl} alt={cand.label} className="w-full h-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Right: Badges, Guidelines & AI Image Prompt */}
                   <div className="md:col-span-6 space-y-4 text-xs">
-                    
+
                     {/* Headline Badges Box */}
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                          4 Headline Badges Teruji:
+                          Keunggulan Standar SMA (Safe OCR):
                         </span>
                         <button
                           onClick={() => copyToClipboard((coverRec?.headline_badges || []).join(" • "), "badges")}
                           className="text-[10px] text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1"
                         >
                           {copiedBadges ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                          <span>Salin Teks Badge</span>
+                          <span>Salin Poin</span>
                         </button>
                       </div>
                       <div className="grid grid-cols-1 gap-1.5">
                         {(coverRec?.headline_badges || [
-                          "100% ORIGINAL & LEGAL",
-                          "GARANSI RESMI 30 HARI",
-                          "FULL ACCESS GANTI EMAIL",
-                          "PENGIRIMAN CEPAT 5 MENIT"
+                          "LISENSI RESMI ORIGINAL",
+                          `GARANSI TOKO ${warrantyDays} HARI`,
+                          "AKSES PENUH PRIBADI",
+                          "AKTIVASI DIPANDU ADMIN"
                         ]).map((b, i) => (
                           <div key={i} className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center gap-2 text-xs">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />
@@ -1058,15 +1019,15 @@ function DescriptionMakerContent() {
                       </div>
                     </div>
 
-                    {/* AI Prompt Box (For Midjourney / Canva) */}
+                    {/* AI Prompt Box */}
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                          Prompt AI Generator (Canva/Midjourney):
+                          Prompt AI Generator (Standar SMA):
                         </span>
                         <button
-                          onClick={() => copyToClipboard(coverRec?.ai_image_prompt || `High-converting Shopee product cover for ${gameTitle}`, "prompt")}
+                          onClick={() => copyToClipboard(coverRec?.ai_image_prompt || `Signature SMA clean Shopee product cover for ${gameTitle}`, "prompt")}
                           className="text-[10px] text-purple-600 hover:text-purple-700 font-medium flex items-center gap-1"
                         >
                           {copiedPrompt ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
@@ -1074,16 +1035,16 @@ function DescriptionMakerContent() {
                         </button>
                       </div>
                       <div className="p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 leading-relaxed break-words font-mono">
-                        {coverRec?.ai_image_prompt || `High-converting Shopee product cover for "${gameTitle}" (${platform}), 1:1 ratio 1080x1080, dark modern tech aesthetic, centered key art, vibrant glowing badges: "100% ORIGINAL", "GARANSI RESMI 30 HARI".`}
+                        {coverRec?.ai_image_prompt || `Signature SMA clean Shopee product cover for "${gameTitle}" (${platform}), 1:1 square 1080x1080, solid curated frame color matching key art, clean crisp top-left title bar, centered official box art with corner peel platform emblem, zero clickbait text overlays.`}
                       </div>
                     </div>
 
                     {/* Shopee Algorithm Tips */}
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                      <span className="font-semibold text-slate-800 block mb-1">Checklist Algoritma Shopee:</span>
-                      <div>• Rasio pas 1:1 (tidak gepeng/terpotong di feed).</div>
-                      <div>• Teks di bawah 20% area agar direkomendasikan algoritma.</div>
-                      <div>• Teks penting berada di safe zone tengah (tidak tertutup badge Star+).</div>
+                      <span className="font-semibold text-slate-800 block mb-1">Standar Signature SMA Shopee:</span>
+                      <div>• Rasio pas 1:1 (1080x1080) &amp; judul atas sinkron 1:1 dengan Judul SEO.</div>
+                      <div>• Artwork resmi dominan (&gt;80% frame) + nol teks clickbait agar lolos OCR.</div>
+                      <div>• Emblem platform di sudut lipatan kanan bawah &amp; stempel toko terverifikasi.</div>
                     </div>
 
                   </div>
@@ -1121,7 +1082,7 @@ function DescriptionMakerContent() {
                     </h3>
 
                     <div className="flex items-center gap-3 text-[11px] text-slate-500 pt-1">
-                      <span className="flex items-center gap-1 text-amber-500 font-medium">★ 4.9</span>
+                      <span className="flex items-center gap-1 text-amber-500 font-medium">4.9</span>
                       <span>•</span>
                       <span>1.8RB Penilaian</span>
                       <span>•</span>
@@ -1130,13 +1091,13 @@ function DescriptionMakerContent() {
 
                     <div className="flex flex-wrap gap-1.5 pt-1 text-[10px]">
                       <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
-                        🛡️ 100% Original & Legal
+                        Lisensi Resmi Original
                       </span>
                       <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium">
-                        ⚡ Pengiriman 100% Digital
+                        Kartu Panduan Aktivasi
                       </span>
                       <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
-                        🛡️ Sertifikat Garansi Digital QR
+                        Garansi Toko {warrantyDays} Hari
                       </span>
                     </div>
                   </div>
@@ -1191,11 +1152,11 @@ function DescriptionMakerContent() {
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
               <div className="text-slate-900 font-bold flex items-center gap-1.5">
                 <Info className="w-3.5 h-3.5 text-blue-600" />
-                Tips Lolos Regulasi Shopee (100% Digital + Zero-Link):
+                Tips Lolos Regulasi Shopee (Standar Mass Upload Pure Digital):
               </div>
               <p className="text-[11px] leading-relaxed">
-                Shopee melarang mencantumkan tautan website eksternal di deskripsi maupun chat. Deskripsi ini bebas URL luar dan mengandalkan
-                <span className="text-slate-900 font-semibold"> Kartu Akses &amp; Sertifikat Garansi Digital ber-QR</span> yang dikirim langsung sebagai gambar via Chat Shopee.
+                Listing ini seragam 100% dengan standar Batch Mass Upload: alfanumerik polos tanpa emoji, bebas tautan eksternal, bebas kata clickbait (&quot;100% Original&quot;), dan bebas pemicu Pasal 14080 (&quot;akun/account/login/kartu akses/via chat shopee&quot;). Sertakan
+                <span className="text-slate-900 font-semibold"> Kartu Panduan Aktivasi &amp; Sertifikat Garansi Resmi</span> pada komunikasi pesanan setelah checkout.
               </p>
             </div>
 

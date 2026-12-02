@@ -61,23 +61,39 @@ export function inferShopeeCategoryId(title: string, platform: string, category?
 }
 
 /**
- * Menghasilkan Judul Simpel seragam dengan Cover (misal: "Minecraft: Java & Bedrock Edition (PC / Microsoft) - Private")
- * & Deskripsi 100% Alfanumerik Polos Tanpa Emoji, Tanpa ALL CAPS Spam, & Bebas Link Eksternal.
+ * Mengubah label kategori internal (yang mungkin berisi 'Account' / 'Anti-Hackback')
+ * menjadi label produk digital yang bersih dan aman dari filter moderasi Shopee.
  */
-export function buildPureDigitalListingCopy(params: {
+export function formatCleanListingCategoryLabel(category?: string): string {
+  const cat = (category || "").trim();
+  if (!cat || /^digital\s*license$/i.test(cat)) {
+    return "Lisensi Digital Resmi (Permanen Pribadi)";
+  }
+  if (/\bredeem\b/i.test(cat)) {
+    return "Redeem Code Original 25-Digit (Aktivasi Permanen Pribadi)";
+  }
+  if (/\b(cdkey|cd-key|key|voucher)\b/i.test(cat) && !/\baccount\b/i.test(cat)) {
+    return "CD-Key Original Resmi (Aktivasi Permanen Pribadi)";
+  }
+  if (/\baccount\b/i.test(cat) || /\bprivate\b/i.test(cat)) {
+    return "Lisensi Private Pribadi (Akses Penuh Permanen)";
+  }
+  return stripEmojisAndUnsafeSymbols(
+    cat.replace(/\b(akun|account)\b/gi, "Lisensi Private").replace(/\banti-?hackback\b/gi, "Proteksi Penuh")
+  );
+}
+
+/**
+ * Menghasilkan daftar hashtag SEO Shopee yang konsisten untuk semua fitur generator.
+ */
+export function generateShopeeHashtags(params: {
   title: string;
-  platform: string;
+  platform?: string;
   category?: string;
-  warrantyDays?: number;
-}): { seoTitle: string; description: string } {
-  const title = params.title.trim();
+}): string {
+  const title = (params.title || "").trim();
   const platform = (params.platform || "PC / Steam").trim();
   const category = (params.category || "Digital License").trim();
-  const warrantyDays = Math.max(1, Number(params.warrantyDays) || 30);
-
-  const seoTitle = formatCleanShopeeTitle({ title, platform, category });
-  const isRedeemOrKey =
-    /\b(redeem|cdkey|cd-key|key|voucher)\b/i.test(category) && !/\baccount\b/i.test(category);
   const isRedeem = /\bredeem\b/i.test(category);
 
   const tagWords = title
@@ -85,7 +101,8 @@ export function buildPureDigitalListingCopy(params: {
     .split(/\s+/)
     .filter((w) => w.length > 2)
     .slice(0, 4);
-  const hashtags = [
+
+  return [
     ...tagWords.map((w) => `#${w}`),
     "#AksharaGaming",
     "#GamePCOriginal",
@@ -94,57 +111,246 @@ export function buildPureDigitalListingCopy(params: {
   ]
     .slice(0, 7)
     .join(" ");
+}
 
-  const rawDescription = isRedeemOrKey
+/**
+ * Menghasilkan Judul Simpel seragam dengan Cover (misal: "Minecraft: Java & Bedrock Edition (PC / Microsoft) - Private")
+ * & Deskripsi 100% Alfanumerik Polos Tanpa Emoji, Tanpa ALL CAPS Spam, & Bebas Link Eksternal.
+ * Menjadi Single Source of Truth untuk Mass Upload, Listing Studio, & Shopee Launchpad.
+ */
+export function buildPureDigitalListingCopy(params: {
+  title: string;
+  platform: string;
+  category?: string;
+  warrantyDays?: number;
+  price?: number;
+  style?: "ultimate" | "clean" | "flash_sale" | "security";
+  includeActivationSteps?: boolean;
+  includeUnboxingSop?: boolean;
+  includeFaq?: boolean;
+  customNotes?: string;
+}): { seoTitle: string; description: string; hashtags: string } {
+  const title = params.title.trim();
+  const platform = (params.platform || "PC / Steam").trim();
+  const category = (params.category || "Digital License").trim();
+  const warrantyDays = Math.max(1, Number(params.warrantyDays) || 30);
+  const style = params.style || "ultimate";
+  const includeActivationSteps = params.includeActivationSteps ?? true;
+  const includeUnboxingSop = params.includeUnboxingSop ?? true;
+  const includeFaq = params.includeFaq ?? false;
+  const cleanCustomNotes = stripEmojisAndUnsafeSymbols((params.customNotes || "").trim());
+
+  const seoTitle = formatCleanShopeeTitle({ title, platform, category });
+  const isRedeemOrKey =
+    /\b(redeem|cdkey|cd-key|key|voucher)\b/i.test(category) && !/\baccount\b/i.test(category);
+  const isRedeem = /\bredeem\b/i.test(category);
+  const cleanCategoryLabel = formatCleanListingCategoryLabel(category);
+  const hashtags = generateShopeeHashtags({ title, platform, category });
+
+  const formattedPrice =
+    typeof params.price === "number" && Number.isFinite(params.price) && params.price > 0
+      ? new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+          maximumFractionDigits: 0,
+        }).format(params.price)
+      : "";
+
+  const faqBlock = includeFaq
     ? [
-        `Akshara Gaming Center - Original PC Game ${isRedeem ? "Redeem Card" : "Activation Key"}`,
-        `${seoTitle}`,
-        `--------------------------------------------------`,
-        `DETAIL PRODUK:`,
-        `- Judul: ${title}`,
-        `- Platform: ${platform}`,
-        `- Format: ${isRedeem ? "Redeem Code Original 25-Digit (Aktivasi Permanen Pribadi)" : "CD-Key Original Resmi (Aktivasi Permanen Pribadi)"}`,
-        `- Region: Global (Aktif dimainkan di Indonesia)`,
-        `--------------------------------------------------`,
+        `PERTANYAAN UMUM (FAQ):`,
+        `Q: Apakah produk ready stok?`,
+        `A: Produk selalu ready stok selama etalase aktif dan siap diproses segera setelah pembayaran.`,
+        `Q: Apakah bisa dimainkan di Indonesia?`,
+        `A: Ya, produk wilayah Global dan berjalan normal dengan koneksi internet Indonesia.`,
+        `Q: Bagaimana cara klaim garansi resmi ${warrantyDays} hari?`,
+        `A: Sertakan rekaman video layar tanpa jeda saat aktivasi pertama dan hubungi layanan pelanggan resmi toko.`,
         ``,
-        `KELENGKAPAN PAKET & PENGIRIMAN:`,
-        `1. Kartu Panduan & Kode Aktivasi Resmi dikirim sesuai pesanan.`,
-        `2. Sertifikat Garansi keaslian kode resmi toko (${warrantyDays} Hari).`,
-        `3. Panduan aktivasi langkah demi langkah dibantu tim layanan pelanggan setiap hari.`,
-        ``,
-        `CARA AKTIVASI & SYARAT GARANSI RESMI:`,
-        `- Aktifkan kode resmi pada halaman penukaran platform terkait menggunakan profil pribadi pembeli.`,
-        `- Wajib merekam video layar tanpa jeda (no-cut) sejak kode dibuka hingga proses aktivasi berhasil sebagai bukti garansi.`,
-        `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah kode berhasil diaktifkan untuk mengaktifkan masa garansi ${warrantyDays} hari.`,
-        ``,
-        `${hashtags}`,
-      ].join("\n")
-    : [
-        `Akshara Gaming Center - Original PC Game Edition`,
-        `${seoTitle}`,
-        `--------------------------------------------------`,
-        `DETAIL PRODUK:`,
-        `- Judul: ${title}`,
-        `- Platform: ${platform}`,
-        `- Tipe Produk: ${category}`,
-        `- Region: Global (Siap dimainkan langsung di Indonesia)`,
-        `--------------------------------------------------`,
-        ``,
-        `KELENGKAPAN PENGIRIMAN & GARANSI:`,
-        `1. Paket Kartu Panduan Aktivasi dan Kartu Garansi Resmi (${warrantyDays} Hari).`,
-        `2. Dukungan panduan penggunaan langkah demi langkah setiap hari.`,
-        ``,
-        `SYARAT DAN KETENTUAN GARANSI RESMI:`,
-        `- Wajib merekam video layar (Screen Recording) tanpa jeda (no-cut) dari awal penerimaan hingga proses aktivasi berhasil.`,
-        `- Dilarang mengubah pengaturan region atau data keamanan tanpa konfirmasi tim CS.`,
-        `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah proses berhasil untuk mengaktifkan masa garansi ${warrantyDays} hari.`,
-        ``,
-        `${hashtags}`,
-      ].join("\n");
+      ]
+    : [];
+
+  let lines: string[] = [];
+
+  if (style === "clean") {
+    lines = [
+      `Akshara Gaming Center - ${seoTitle}`,
+      `--------------------------------------------------`,
+      `DETAIL PRODUK:`,
+      `- Judul: ${title}`,
+      `- Platform: ${platform}`,
+      `- Format: ${cleanCategoryLabel}`,
+      `- Region: Global (Aktif dimainkan di Indonesia)`,
+      `- Garansi Resmi Toko: ${warrantyDays} Hari`,
+      ...(cleanCustomNotes ? [`- Catatan: ${cleanCustomNotes}`] : []),
+      ...(includeActivationSteps
+        ? [
+            ``,
+            `LANGKAH AKTIVASI:`,
+            isRedeemOrKey
+              ? `1. Aktifkan kode resmi pada halaman penukaran ${platform} menggunakan profil pribadi pembeli.`
+              : `1. Ikuti panduan aktivasi pada Kartu Panduan resmi toko pada launcher ${platform}.`,
+            `2. Amankan data pribadi Anda dan pastikan game berjalan normal.`,
+          ]
+        : []),
+      ...(includeUnboxingSop
+        ? [
+            ``,
+            `SYARAT GARANSI (${warrantyDays} HARI):`,
+            `- Wajib merekam video layar tanpa jeda (no-cut) sejak panduan dibuka hingga aktivasi berhasil.`,
+            `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah proses berhasil.`,
+          ]
+        : []),
+      ...faqBlock,
+      ``,
+      hashtags,
+    ];
+  } else if (style === "flash_sale") {
+    lines = [
+      `Akshara Gaming Center - Penawaran Resmi ${formattedPrice || ""}`.trim(),
+      `${seoTitle}`,
+      `--------------------------------------------------`,
+      `DETAIL SINGKAT PRODUK:`,
+      `- Judul: ${title}`,
+      `- Platform: ${platform}`,
+      `- Format: ${cleanCategoryLabel}`,
+      `- Region: Global (Siap dimainkan di Indonesia)`,
+      `- Perlindungan: Sertifikat Garansi Resmi Toko (${warrantyDays} Hari)`,
+      ...(cleanCustomNotes ? [`- Catatan Khusus: ${cleanCustomNotes}`] : []),
+      ...(includeActivationSteps
+        ? [
+            ``,
+            `CARA ORDER & AKTIVASI CEPAT:`,
+            `1. Selesaikan pembayaran di Shopee sesuai variasi yang dipilih.`,
+            `2. Terima Kartu Panduan Aktivasi dan Sertifikat Garansi Resmi (${warrantyDays} Hari).`,
+            `3. Ikuti panduan aktivasi langkah demi langkah dibantu layanan pelanggan setiap hari.`,
+          ]
+        : []),
+      ...(includeUnboxingSop
+        ? [
+            ``,
+            `KETENTUAN GARANSI RESMI:`,
+            `- Wajib merekam video layar tanpa jeda (no-cut) saat aktivasi pertama kali sebagai bukti garansi.`,
+            `- Klik "Pesanan Diterima" setelah berhasil aktivasi untuk mengaktifkan garansi ${warrantyDays} hari.`,
+          ]
+        : []),
+      ...faqBlock,
+      ``,
+      hashtags,
+    ];
+  } else if (style === "security") {
+    lines = [
+      `Akshara Gaming Center - Keamanan & Keaslian Lisensi Terjamin`,
+      `${seoTitle}`,
+      `--------------------------------------------------`,
+      `SPESIFIKASI & KEAMANAN PRODUK:`,
+      `- Judul: ${title}`,
+      `- Platform: ${platform}`,
+      `- Format: ${cleanCategoryLabel}`,
+      `- Kepemilikan: Permanen (Khusus 1 Pembeli Pribadi)`,
+      `- Region: Global (Siap dimainkan di Indonesia)`,
+      `- Update Resmi: Langsung dari server publisher ${platform}`,
+      ...(cleanCustomNotes ? [`- Catatan Khusus: ${cleanCustomNotes}`] : []),
+      `--------------------------------------------------`,
+      ``,
+      ...(includeActivationSteps
+        ? [
+            `KELENGKAPAN & PENGAMANAN:`,
+            `1. Kartu Panduan Aktivasi Resmi dan Sertifikat Garansi Toko (${warrantyDays} Hari).`,
+            `2. Panduan lengkap pengaturan keamanan pribadi dan verifikasi 2 langkah (2FA).`,
+            `3. Layanan dukungan teknis pelanggan responsif setiap hari.`,
+            ``,
+          ]
+        : []),
+      ...(includeUnboxingSop
+        ? [
+            `SOP KLAIM GARANSI RESMI (${warrantyDays} HARI):`,
+            `- Wajib merekam video layar (Screen Recording) tanpa jeda (no-cut) sejak kode/panduan dibuka hingga verifikasi selesai.`,
+            `- Dilarang mengubah pengaturan region atau keamanan inti tanpa konfirmasi layanan pelanggan.`,
+            `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 untuk mengaktifkan garansi penuh ${warrantyDays} hari.`,
+            ``,
+          ]
+        : []),
+      ...faqBlock,
+      hashtags,
+    ];
+  } else {
+    // Default "ultimate" — identik 100% dengan standar Shopee Mass Upload Pure Digital
+    lines = isRedeemOrKey
+      ? [
+          `Akshara Gaming Center - Original PC Game ${isRedeem ? "Redeem Card" : "Activation Key"}`,
+          `${seoTitle}`,
+          `--------------------------------------------------`,
+          `DETAIL PRODUK:`,
+          `- Judul: ${title}`,
+          `- Platform: ${platform}`,
+          `- Format: ${cleanCategoryLabel}`,
+          `- Region: Global (Aktif dimainkan di Indonesia)`,
+          ...(cleanCustomNotes ? [`- Catatan: ${cleanCustomNotes}`] : []),
+          `--------------------------------------------------`,
+          ``,
+          `KELENGKAPAN PAKET & PENGIRIMAN:`,
+          `1. Kartu Panduan & Kode Aktivasi Resmi dikirim sesuai pesanan.`,
+          `2. Sertifikat Garansi keaslian kode resmi toko (${warrantyDays} Hari).`,
+          `3. Panduan aktivasi langkah demi langkah dibantu tim layanan pelanggan setiap hari.`,
+          ``,
+          ...(includeActivationSteps || includeUnboxingSop
+            ? [
+                `CARA AKTIVASI & SYARAT GARANSI RESMI:`,
+                ...(includeActivationSteps
+                  ? [
+                      `- Aktifkan kode resmi pada halaman penukaran platform terkait menggunakan profil pribadi pembeli.`,
+                    ]
+                  : []),
+                ...(includeUnboxingSop
+                  ? [
+                      `- Wajib merekam video layar tanpa jeda (no-cut) sejak kode dibuka hingga proses aktivasi berhasil sebagai bukti garansi.`,
+                      `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah kode berhasil diaktifkan untuk mengaktifkan masa garansi ${warrantyDays} hari.`,
+                    ]
+                  : []),
+                ``,
+              ]
+            : []),
+          ...faqBlock,
+          hashtags,
+        ]
+      : [
+          `Akshara Gaming Center - Original PC Game Edition`,
+          `${seoTitle}`,
+          `--------------------------------------------------`,
+          `DETAIL PRODUK:`,
+          `- Judul: ${title}`,
+          `- Platform: ${platform}`,
+          `- Tipe Produk: ${cleanCategoryLabel}`,
+          `- Region: Global (Siap dimainkan langsung di Indonesia)`,
+          ...(cleanCustomNotes ? [`- Catatan: ${cleanCustomNotes}`] : []),
+          `--------------------------------------------------`,
+          ``,
+          ...(includeActivationSteps
+            ? [
+                `KELENGKAPAN PENGIRIMAN & GARANSI:`,
+                `1. Paket Kartu Panduan Aktivasi dan Kartu Garansi Resmi (${warrantyDays} Hari).`,
+                `2. Dukungan panduan penggunaan langkah demi langkah setiap hari.`,
+                ``,
+              ]
+            : []),
+          ...(includeUnboxingSop
+            ? [
+                `SYARAT DAN KETENTUAN GARANSI RESMI:`,
+                `- Wajib merekam video layar (Screen Recording) tanpa jeda (no-cut) dari awal penerimaan hingga proses aktivasi berhasil.`,
+                `- Dilarang mengubah pengaturan region atau data keamanan tanpa konfirmasi tim CS.`,
+                `- Klik "Pesanan Diterima" dan berikan ulasan bintang 5 setelah proses berhasil untuk mengaktifkan masa garansi ${warrantyDays} hari.`,
+                ``,
+              ]
+            : []),
+          ...faqBlock,
+          hashtags,
+        ];
+  }
 
   return {
     seoTitle,
-    description: stripEmojisAndUnsafeSymbols(rawDescription).slice(0, 2990),
+    description: stripEmojisAndUnsafeSymbols(lines.join("\n")).slice(0, 2990),
+    hashtags,
   };
 }
 

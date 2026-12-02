@@ -265,7 +265,7 @@ export default function WarrantyCardStudio({ onToast }: WarrantyCardStudioProps)
                         Sertifikat Keaslian
                       </h4>
                       <p className="text-[10px] text-slate-400 leading-relaxed mt-0.5">
-                        Lisensi game 100% original, legal &amp; dilindungi garansi resmi Akshara Gaming Center.
+                        Lisensi game original, resmi &amp; dilindungi garansi toko Akshara Gaming Center.
                       </p>
                     </div>
 

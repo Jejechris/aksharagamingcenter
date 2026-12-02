@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { fetchSmartCatalog } from "@/lib/catalogClient";
 import ThumbnailStudio from "@/app/dashboard/marketer/components/ThumbnailStudio";
 import GameSelectorCombobox from "@/app/components/GameSelectorCombobox";
 import MassUploadStudio from "./components/MassUploadStudio";
-import { formatCleanShopeeTitle, stripEmojisAndUnsafeSymbols } from "@/lib/shopeeCompliance";
+import {
+  auditShopeeTextSafety,
+  formatCleanShopeeTitle,
+  stripEmojisAndUnsafeSymbols,
+} from "@/lib/shopeeCompliance";
+import { buildPureDigitalListingCopy } from "@/lib/shopeeMassUpload";
 import {
   SHOPEE_FEE_PRESETS,
   ShopeeFeePresetId,
@@ -111,7 +116,7 @@ export default function ShopeeLaunchpadPage() {
     return formatCleanShopeeTitle({ title, platform: plat, category: cat });
   }, []);
 
-  // Helper: Build Clean Shopee Description (100% Polos Tanpa Emoji, Tanpa ALL CAPS Spam, Zero-Link)
+  // Helper: Build Clean Shopee Description seragam 100% dengan Standar Shopee Mass Upload
   const generateDefaultDesc = useCallback((
     title: string,
     plat: string,
@@ -123,66 +128,29 @@ export default function ShopeeLaunchpadPage() {
     vip: boolean,
     bonus: string
   ) => {
-    const cleanT = (title || "Game Original").trim();
-    const coverTitle = formatCleanShopeeTitle({ title: cleanT, platform: plat, category: cat });
-
-    let desc = `${coverTitle}\n`;
-    desc += `Platform: ${plat} | Tipe: ${cat}\n`;
-    desc += `Garansi Toko Resmi: ${days} Hari Penuh\n`;
-    desc += `--------------------------------------------------\n\n`;
-
-    desc += `KEUNGGULAN PRODUK AKSHARA GAMING CENTER:\n`;
-    desc += `- 100% Lisensi Game Asli dan Legal.\n`;
-    desc += `- Akses Penuh Pribadi untuk 1 Pembeli (Bukan Akun Bersama).\n`;
-    desc += `- Pengiriman Instan 100% Digital via Chat Shopee.\n`;
-    desc += `- Perlindungan garansi toko resmi selama ${days} hari penuh.\n\n`;
-
-    if (guide) {
-      desc += `CARA AKTIVASI DAN PENGAMBILAN KREDENSIAL (100% DIGITAL QR):\n`;
-      desc += `1. Selesaikan pembayaran pesanan Anda di Shopee.\n`;
-      desc += `2. Admin akan mengirimkan Kartu Akses dan Sertifikat Garansi Digital PNG (berisi QR Code + Kode Klaim + PIN) langsung melalui Chat Shopee.\n`;
-      desc += `3. Scan QR Code pada gambar kartu menggunakan kamera HP Anda atau masukkan Kode Klaim & PIN untuk membuka kredensial / CD-Key secara instan.\n`;
-      desc += `4. Login ke launcher resmi (${plat}) dan selamat bermain.\n\n`;
-    }
-
-    if (unboxing) {
-      desc += `SYARAT DAN KETENTUAN KLAIM GARANSI:\n`;
-      desc += `- Wajib merekam video rekaman layar (screen recording) tanpa jeda (no-cut) mulai dari sebelum membuka brankas kredensial hingga mencoba login pertama kali.\n`;
-      desc += `- Garansi meliputi akun tidak bisa login saat serah terima atau kendala lisensi selama masa garansi ${days} hari.\n`;
-      desc += `- Ulasan bintang 5 dan konfirmasi penerimaan pesanan akan mengaktifkan Sertifikat Garansi Digital secara otomatis.\n\n`;
-    }
-
-    if (faq) {
-      desc += `PERTANYAAN UMUM (F.A.Q):\n`;
-      desc += `Q: Apakah ini permanen?\n`;
-      desc += `A: Ya, game menjadi milik Anda permanen dan dapat dimainkan online/offline sesuai fitur resmi game.\n`;
-      desc += `Q: Apakah ada pengiriman paket atau amplop fisik?\n`;
-      desc += `A: Tidak ada. 100% Pengiriman Digital instan melalui Chat Shopee menggunakan Kartu Akses dan Garansi Digital QR resmi.\n\n`;
-    }
-
+    const extraParts: string[] = [];
     if (vip) {
-      desc += `BONUS MEMBER VIP REPEAT ORDER:\n`;
-      desc += `Pesanan berstatus garansi aktif otomatis tercatat pada ID Sertifikat Garansi Digital Akshara untuk benefit prioritas dan promo repeat order.\n\n`;
+      extraParts.push(
+        "Benefit Member VIP: Pesanan bergaransi aktif otomatis tercatat pada Sertifikat Garansi Resmi Akshara untuk prioritas layanan pelanggan & promo repeat order."
+      );
     }
-
     if (bonus.trim()) {
-      desc += `CATATAN TAMBAHAN:\n${bonus.trim()}\n\n`;
+      extraParts.push(stripEmojisAndUnsafeSymbols(bonus.trim()));
     }
 
-    // Hashtags
-    const cleanWords = cleanT.replace(/[^a-zA-Z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 2);
-    const tags = [
-      `#${cleanWords.join("")}`,
-      `#Jual${cleanWords[0] || "Game"}`,
-      "#GamePC",
-      "#AksharaGaming",
-      "#GaransiResmi",
-      `#${plat.replace(/[^a-zA-Z0-9]/g, "") || "PCGame"}`,
-      "#DigitalLicense"
-    ].slice(0, 7).join(" ");
+    const { description, hashtags } = buildPureDigitalListingCopy({
+      title: (title || "Game Original").trim(),
+      platform: plat,
+      category: cat,
+      warrantyDays: days,
+      style: "ultimate",
+      includeActivationSteps: guide,
+      includeUnboxingSop: unboxing,
+      includeFaq: faq,
+      customNotes: extraParts.join(" | "),
+    });
 
-    desc += `--------------------------------------------------\n${tags}`;
-    return { desc: stripEmojisAndUnsafeSymbols(desc), tags };
+    return { desc: description, tags: hashtags };
   }, []);
 
   // Fetch Catalog on Mount
@@ -299,16 +267,27 @@ export default function ShopeeLaunchpadPage() {
     setSeoTitle(defTitle);
   };
 
-  // Quick Keyword Chips (Shopee-Safe Title Case)
+  // Quick Keyword Chips (Shopee-Safe Title Case, Bebas Spam & Artikel 14080)
   const KEYWORD_CHIPS = [
     "Private",
     "CD-Key",
-    "Full Access",
+    "Redeem Code",
     `Garansi ${warrantyDays} Hari`,
     "Global",
-    "Digital QR",
-    "REGION FREE"
+    "PC Original"
   ];
+
+  const launchpadComplianceFindings = useMemo(
+    () =>
+      auditShopeeTextSafety({
+        seoTitle,
+        description: generatedDesc,
+        baseTitle: gameTitle,
+        platform,
+        category,
+      }),
+    [seoTitle, generatedDesc, gameTitle, platform, category]
+  );
 
   const handleToggleKeyword = (chip: string) => {
     if (seoTitle.toUpperCase().includes(chip.toUpperCase())) {
@@ -447,7 +426,12 @@ export default function ShopeeLaunchpadPage() {
               <div className="inline-flex flex-wrap sm:flex-nowrap p-1 rounded-xl bg-slate-100 border border-slate-200 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => setLaunchpadMode("single")}
+                  onClick={() => {
+                    setLaunchpadMode("single");
+                    if (typeof window !== "undefined" && window.location.search.includes("mode=mass_upload")) {
+                      window.history.replaceState(null, "", window.location.pathname);
+                    }
+                  }}
                   className={`flex-1 sm:flex-initial justify-center px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     launchpadMode === "single"
                       ? "bg-white text-slate-900 shadow-xs"
@@ -806,8 +790,8 @@ export default function ShopeeLaunchpadPage() {
                       className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500"
                     />
                     <div>
-                      <span className="font-semibold block text-slate-900">Panduan Klaim Brankas</span>
-                      <span className="text-[11px] text-slate-500">Instruksi 4 langkah buka brankas digital</span>
+                      <span className="font-semibold block text-slate-900">Panduan Aktivasi Resmi</span>
+                      <span className="text-[11px] text-slate-500">Instruksi aktivasi &amp; pengiriman Kartu Panduan</span>
                     </div>
                   </label>
 
@@ -884,12 +868,23 @@ export default function ShopeeLaunchpadPage() {
             {/* Kanan: Editor Deskripsi Lengkap (8 Cols) */}
             <div className="lg:col-span-8 space-y-4">
               <div className="app-card p-5 bg-white border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex flex-wrap items-center gap-2">
                     <FileText className="w-4 h-4 text-purple-600" />
                     <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                       Editor Deskripsi Produk Shopee
                     </h3>
+                    {launchpadComplianceFindings.length === 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                        <ShieldCheck className="w-3 h-3" />
+                        LOLOS AUDIT SHOPEE (Standar Mass Upload)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">
+                        <AlertTriangle className="w-3 h-3" />
+                        {launchpadComplianceFindings.length} Catatan Compliance
+                      </span>
+                    )}
                   </div>
                   <span
                     className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full font-semibold border ${
@@ -901,6 +896,17 @@ export default function ShopeeLaunchpadPage() {
                     {generatedDesc.length} / 3000 Karakter
                   </span>
                 </div>
+
+                {launchpadComplianceFindings.length > 0 && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                    {launchpadComplianceFindings.map((item, idx) => (
+                      <div key={idx} className={`text-[11px] flex items-start gap-1.5 ${item.severity === "error" ? "text-rose-700 font-semibold" : "text-amber-800"}`}>
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{item.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <textarea
                   rows={14}
@@ -932,7 +938,7 @@ export default function ShopeeLaunchpadPage() {
                   </div>
 
                   <span className="text-[11px] text-slate-400">
-                    Disertai 8+ tagar SEO relevan
+                    Standar 7 tagar SEO Mass Upload Shopee
                   </span>
                 </div>
 
