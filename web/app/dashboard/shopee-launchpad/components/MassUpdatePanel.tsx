@@ -12,6 +12,7 @@ import {
   Download,
   Edit3,
   FileSpreadsheet,
+  Film,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -158,11 +159,17 @@ export default function MassUpdatePanel({
   const [mediaOverrides, setMediaOverrides] = useState<
     Record<string, { cover_url?: string; image_1_url?: string }>
   >({});
+  const [videoMap, setVideoMap] = useState<
+    Record<string, { filename: string; duration_s: number; size_mb: number; available: boolean }>
+  >({});
 
   const loadMassUpdate = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/shopee/mass-update", { cache: "no-store" });
+      const [res, vidRes] = await Promise.all([
+        fetch("/api/shopee/mass-update", { cache: "no-store" }),
+        fetch("/api/shopee/videos", { cache: "no-store" }).catch(() => null),
+      ]);
       const json = await res.json();
       if (json?.status === "success" && Array.isArray(json.data)) {
         setRows(json.data);
@@ -170,6 +177,26 @@ export default function MassUpdatePanel({
         if (json.shop_id) setShopId(String(json.shop_id));
       } else {
         onToast(json?.message || "Gagal memuat data Shopee Mass Update.", "error");
+      }
+      if (vidRes && vidRes.ok) {
+        const vidJson = await vidRes.json().catch(() => null);
+        if (vidJson?.status === "success" && Array.isArray(vidJson.videos)) {
+          const nextMap: Record<
+            string,
+            { filename: string; duration_s: number; size_mb: number; available: boolean }
+          > = {};
+          for (const v of vidJson.videos) {
+            if (v?.product_id) {
+              nextMap[String(v.product_id)] = {
+                filename: String(v.filename || ""),
+                duration_s: Number(v.duration_s || 0),
+                size_mb: Number(v.size_mb || 0),
+                available: Boolean(v.available),
+              };
+            }
+          }
+          setVideoMap(nextMap);
+        }
       }
     } catch {
       onToast("Gagal terhubung ke API Shopee Mass Update.", "error");
@@ -1314,6 +1341,29 @@ export default function MassUpdatePanel({
                               placeholder="URL Foto Produk 1 / Slide Rules (https://...)"
                               className="w-full px-2 py-1 rounded border border-slate-300 font-mono text-[11px] text-slate-700"
                             />
+                            {videoMap[row.product_id]?.available && (
+                              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                <a
+                                  href={`/api/shopee/videos?file=${encodeURIComponent(videoMap[row.product_id].filename)}`}
+                                  download={videoMap[row.product_id].filename}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-semibold"
+                                >
+                                  <Film className="w-3 h-3 text-emerald-400" />
+                                  <span>
+                                    Download Video .mp4 ({videoMap[row.product_id].duration_s}s •{" "}
+                                    {videoMap[row.product_id].size_mb} MB)
+                                  </span>
+                                </a>
+                                <a
+                                  href={`/api/shopee/videos?file=${encodeURIComponent(videoMap[row.product_id].filename)}&preview=1`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[10.5px] font-semibold text-indigo-700 hover:underline"
+                                >
+                                  Preview
+                                </a>
+                              </div>
+                            )}
                           </div>
                         )}
                       </td>

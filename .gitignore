@@ -42,7 +42,9 @@ out/
 !web/lib/
 !web/lib/**
 
-# IDE & OS
+# Video binaries generated locally (keep manifests only)
+output/shopee-videos/*.mp4
+
 .vscode/
 .idea/
 .DS_Store
