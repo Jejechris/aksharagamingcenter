@@ -1,31 +1,31 @@
-product_id,catalog_id,product_name,steam_appid,filename,duration_s,size_mb,status
-54222336356,eneba-assetto-corsa-cdkey,"Assetto Corsa (Steam) - CD-Key",244210,54222336356_Assetto_Corsa.mp4,42,4.63,cached
-54222336348,eneba-trend-borderlands3-82784,"Borderlands 3 (Steam) - CD-Key",397540,54222336348_Borderlands_3.mp4,42,11.74,cached
-54222336344,eneba-trend-thehuntercalloft-82782,"theHunter: Call of the Wild™ (Steam) - CD-Key",518790,54222336344_theHunter_Call_of_the_Wild.mp4,42,6.76,cached
-54122336384,eneba-rdr2-cdkey,"Red Dead Redemption 2 (Rockstar Games) - CD-Key",1174180,54122336384_Red_Dead_Redemption_2.mp4,42,3.15,cached
-53972392787,eneba-trend-psychonauts2-07910,"Psychonauts 2 (Steam) - CD-Key",607080,53972392787_Psychonauts_2.mp4,42,6.91,cached
-53972392727,eneba-trend-humanfallflat-82780,"Human Fall Flat (Steam) - CD-Key",477160,53972392727_Human_Fall_Flat.mp4,42,4.7,cached
-53972392672,g2g-left4dead2,"Left 4 Dead 2 (Steam) - Private",550,53972392672_Left_4_Dead_2.mp4,42,3.32,cached
-53972392671,g2g-forza-horizon5,"Forza Horizon 5: Standard Edition (PC / Microsoft) - Private",1551360,53972392671_Forza_Horizon_5_Standard_Edition.mp4,28,4.24,cached
-53772546971,g2g-the-forest,"The Forest (Steam) - Private",242760,53772546971_The_Forest.mp4,42,5.63,cached
-53772546905,g2g-lethal-company,"Lethal Company (Steam) - Private",1966720,53772546905_Lethal_Company.mp4,42,5.59,cached
-50972410646,eneba-ai-hogwartslegacy-9821,"Hogwarts Legacy (Steam) - CD-Key",990080,50972410646_Hogwarts_Legacy.mp4,42,5.04,cached
-50972410645,eneba-ai-overcooked2-4269,"Overcooked! 2 (Steam) - CD-Key",728880,50972410645_Overcooked_2.mp4,42,7.79,cached
-49772587952,g2g-elden-ring,"Elden Ring (Steam) - Private",1245620,49772587952_Elden_Ring.mp4,30,3.95,cached
-49772587951,g2g-phasmophobia,"Phasmophobia (Steam) - Private",739630,49772587951_Phasmophobia.mp4,42,2.75,cached
-49772587950,g2g-content-warning,"Content Warning (Steam) - Private",2881650,49772587950_Content_Warning.mp4,42,4.37,cached
-48372589484,g2g-split-fiction,"Split Fiction (Steam) - Private",2001120,48372589484_Split_Fiction.mp4,30,5.78,cached
-48372589483,g2g-mh-wilds,"Monster Hunter Wilds (Steam) - Private",2246340,48372589483_Monster_Hunter_Wilds.mp4,42,9.62,cached
-48272589485,g2g-sons-of-the-forest,"Sons Of The Forest (Steam) - Private",1326470,48272589485_Sons_Of_The_Forest.mp4,40,7.57,cached
-44722425093,g2g-rdr2,"Red Dead Redemption 2 (Rockstar / Steam) - Private",1174180,44722425093_Red_Dead_Redemption_2.mp4,42,3.15,cached
-44722425092,game-1790138468497,"EA SPORTS FC 26 Standard Edition (Steam) - Private",3405690,44722425092_EA_SPORTS_FC_26_Standard_Edition.mp4,42,5.85,cached
-44722425086,eneba-trend-huntingsimulator-11560,"Hunting Simulator 2 (Steam) - CD-Key",1135910,44722425086_Hunting_Simulator_2.mp4,42,3.24,ok
-44722425085,eneba-gta-v-cdkey,"Grand Theft Auto V: Premium Edition (Rockstar Games) - CD-Key",271590,44722425085_Grand_Theft_Auto_V_Premium_Edition.mp4,20,3.73,cached
-44722425080,g2g-among-us,"Among Us (Steam) - Private",945360,44722425080_Among_Us.mp4,42,3.05,cached
-44722425079,g2g-palworld,"Palworld (Steam) - Private",1623730,44722425079_Palworld.mp4,42,10.14,cached
-44722425070,eneba-dont-starve-cdkey,"Don't Starve Together (Steam) - CD-Key",322330,44722425070_Don_t_Starve_Together.mp4,42,5.87,cached
-44722413696,game-1795887440975,"It Takes Two (Steam) - Private",1426210,44722413696_It_Takes_Two.mp4,42,6.29,cached
-44722413695,game-1795886865555,"Euro Truck Simulator 2 (Steam) - Private",227300,44722413695_Euro_Truck_Simulator_2.mp4,42,5.69,cached
-43337091615,g2g-witcher3,"The Witcher 3: Wild Hunt Complete Edition (Steam / GOG) - Private",292030,43337091615_The_Witcher_3_Wild_Hunt_Complete_Edition.mp4,42,5.41,cached
-29595994986,game-terraria-02,"Terraria (Steam) - Redeem Code",105600,29595994986_Terraria.mp4,42,2.84,cached
-catalog-g2g-stardew,g2g-stardew,"Stardew Valley (Steam) - Redeem Code",413150,catalog-g2g-stardew_Stardew_Valley.mp4,42,3.67,cached
+product_id,catalog_id,product_name,steam_appid,filename,resolution,duration_s,size_mb,status
+54222336356,eneba-assetto-corsa-cdkey,"Assetto Corsa (Steam) - CD-Key",244210,54222336356_Assetto_Corsa.mp4,1920x1080,42,19.89,ok
+54222336348,eneba-trend-borderlands3-82784,"Borderlands 3 (Steam) - CD-Key",397540,54222336348_Borderlands_3.mp4,1920x1080,42,24.27,ok
+54222336344,eneba-trend-thehuntercalloft-82782,"theHunter: Call of the Wild™ (Steam) - CD-Key",518790,54222336344_theHunter_Call_of_the_Wild.mp4,1920x1080,42,24.2,ok
+54122336384,eneba-rdr2-cdkey,"Red Dead Redemption 2 (Rockstar Games) - CD-Key",1174180,54122336384_Red_Dead_Redemption_2.mp4,1920x1080,42,22.22,ok
+53972392787,eneba-trend-psychonauts2-07910,"Psychonauts 2 (Steam) - CD-Key",607080,53972392787_Psychonauts_2.mp4,1920x1080,42,23.89,ok
+53972392727,eneba-trend-humanfallflat-82780,"Human Fall Flat (Steam) - CD-Key",477160,53972392727_Human_Fall_Flat.mp4,1920x1080,42,23.66,ok
+53972392672,g2g-left4dead2,"Left 4 Dead 2 (Steam) - Private",550,53972392672_Left_4_Dead_2.mp4,1280x720,42,13.62,ok
+53972392671,g2g-forza-horizon5,"Forza Horizon 5: Standard Edition (PC / Microsoft) - Private",1551360,53972392671_Forza_Horizon_5_Standard_Edition.mp4,1920x1080,28,15.4,ok
+53772546971,g2g-the-forest,"The Forest (Steam) - Private",242760,53772546971_The_Forest.mp4,1920x1080,42,22.72,ok
+53772546905,g2g-lethal-company,"Lethal Company (Steam) - Private",1966720,53772546905_Lethal_Company.mp4,1920x1080,42,23.13,ok
+50972410646,eneba-ai-hogwartslegacy-9821,"Hogwarts Legacy (Steam) - CD-Key",990080,50972410646_Hogwarts_Legacy.mp4,1920x1080,42,24.28,ok
+50972410645,eneba-ai-overcooked2-4269,"Overcooked! 2 (Steam) - CD-Key",728880,50972410645_Overcooked_2.mp4,1920x1080,42,23.34,ok
+49772587952,g2g-elden-ring,"Elden Ring (Steam) - Private",1245620,49772587952_Elden_Ring.mp4,1920x1080,30,17.18,ok
+49772587951,g2g-phasmophobia,"Phasmophobia (Steam) - Private",739630,49772587951_Phasmophobia.mp4,1920x1080,42,22.7,ok
+49772587950,g2g-content-warning,"Content Warning (Steam) - Private",2881650,49772587950_Content_Warning.mp4,1920x1080,42,24.24,ok
+48372589484,g2g-split-fiction,"Split Fiction (Steam) - Private",2001120,48372589484_Split_Fiction.mp4,1920x1080,30,16.91,ok
+48372589483,g2g-mh-wilds,"Monster Hunter Wilds (Steam) - Private",2246340,48372589483_Monster_Hunter_Wilds.mp4,1920x1080,42,23.82,ok
+48272589485,g2g-sons-of-the-forest,"Sons Of The Forest (Steam) - Private",1326470,48272589485_Sons_Of_The_Forest.mp4,1920x1080,42,23.67,ok
+44722425093,g2g-rdr2,"Red Dead Redemption 2 (Rockstar / Steam) - Private",1174180,44722425093_Red_Dead_Redemption_2.mp4,1920x1080,42,22.22,ok_reused
+44722425092,game-1790138468497,"EA SPORTS FC 26 Standard Edition (Steam) - Private",3405690,44722425092_EA_SPORTS_FC_26_Standard_Edition.mp4,1920x1080,42,24.22,ok
+44722425086,eneba-trend-huntingsimulator-11560,"Hunting Simulator 2 (Steam) - CD-Key",1135910,44722425086_Hunting_Simulator_2.mp4,1920x1080,42,19.79,ok
+44722425085,eneba-gta-v-cdkey,"Grand Theft Auto V: Premium Edition (Rockstar Games) - CD-Key",271590,44722425085_Grand_Theft_Auto_V_Premium_Edition.mp4,1920x1080,20,9.02,ok
+44722425080,g2g-among-us,"Among Us (Steam) - Private",945360,44722425080_Among_Us.mp4,1920x1080,42,15.08,ok
+44722425079,g2g-palworld,"Palworld (Steam) - Private",1623730,44722425079_Palworld.mp4,1920x1080,42,23.52,ok
+44722425070,eneba-dont-starve-cdkey,"Don't Starve Together (Steam) - CD-Key",322330,44722425070_Don_t_Starve_Together.mp4,1920x1080,42,23.85,ok
+44722413696,game-1795887440975,"It Takes Two (Steam) - Private",1426210,44722413696_It_Takes_Two.mp4,1920x1080,42,24.31,ok
+44722413695,game-1795886865555,"Euro Truck Simulator 2 (Steam) - Private",227300,44722413695_Euro_Truck_Simulator_2.mp4,1920x1080,42,24.31,ok
+43337091615,g2g-witcher3,"The Witcher 3: Wild Hunt Complete Edition (Steam / GOG) - Private",292030,43337091615_The_Witcher_3_Wild_Hunt_Complete_Edition.mp4,1920x1080,42,22.14,ok
+29595994986,game-terraria-02,"Terraria (Steam) - Redeem Code",105600,29595994986_Terraria.mp4,1920x1080,42,21.17,ok
+catalog-g2g-stardew,g2g-stardew,"Stardew Valley (Steam) - Redeem Code",413150,catalog-g2g-stardew_Stardew_Valley.mp4,1920x1080,42,17.44,ok
