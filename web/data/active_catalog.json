@@ -1695,7 +1695,9 @@
         "offer_title": "Instant-[STEAM] Euro Truck Simulator 2 | Fresh 0H Played | Original Email(OGE) | Full Access",
         "profile_url": "https://www.g2g.com/id/categories/euro-truck-simulator-2-accounts/offer/G1773761660289IP",
         "seller_name": "qi122",
+        "cogs_net_idr": 41475,
         "fresh_status": "verified_fresh",
+        "qris_fee_idr": 288,
         "delivery_time": "instant",
         "price_g2g_idr": 41187,
         "reviews_count": 4,
@@ -1704,6 +1706,8 @@
         "delivery_speed": "Instant Delivery (2x Verified)",
         "has_zero_hours": true,
         "is_recommended": true,
+        "net_margin_pct": 24.2,
+        "net_profit_idr": 15235,
         "has_first_email": true,
         "freshness_badges": [
           "0 Hours Fresh",
@@ -1711,11 +1715,7 @@
         ],
         "instant_verified_2x": true,
         "is_instant_delivery": true,
-        "instant_mismatch_warning": false,
-        "qris_fee_idr": 288,
-        "cogs_net_idr": 41475,
-        "net_profit_idr": 15235,
-        "net_margin_pct": 24.2
+        "instant_mismatch_warning": false
       }
     ]
   },
@@ -2147,10 +2147,10 @@
     "title": "Minecraft: Java & Bedrock Edition",
     "platform": "PC / Microsoft",
     "category": "Redeem Code / CD-Key",
-    "selling_price_shopee_idr": 169000,
-    "target_margin_pct": 18.1,
+    "selling_price_shopee_idr": 379000,
+    "target_margin_pct": 5.6,
     "status": "active",
-    "selected_seller_id": "g2g-custom-1796200806162",
+    "selected_seller_id": "eneba-mc-win-global",
     "sellers": [
       {
         "tier": "lowest_price",
@@ -2182,7 +2182,7 @@
         "has_zero_hours": true,
         "is_recommended": true,
         "net_margin_pct": 5.6,
-        "net_profit_idr": 21412,
+        "net_profit_idr": 21162,
         "has_first_email": true,
         "freshness_badges": [
           "Region: GLOBAL",
@@ -2225,7 +2225,7 @@
         "has_zero_hours": true,
         "is_recommended": false,
         "net_margin_pct": 4.3,
-        "net_profit_idr": 16377,
+        "net_profit_idr": 16127,
         "has_first_email": true,
         "freshness_badges": [
           "Region: GLOBAL",
@@ -2269,7 +2269,7 @@
         "has_zero_hours": true,
         "is_recommended": false,
         "net_margin_pct": 5.3,
-        "net_profit_idr": 20175,
+        "net_profit_idr": 19925,
         "has_first_email": true,
         "freshness_badges": [
           "Official Key",
@@ -2279,21 +2279,6 @@
         "source_marketplace": "G2G",
         "fallback_search_url": "https://www.g2g.com/id/categories/minecraft-gift-cards",
         "is_instant_delivery": true
-      },
-      {
-        "tier": "mid_level",
-        "stock": 100,
-        "seller_id": "g2g-custom-1796200806162",
-        "tier_desc": "Seller kustom baru ditambahkan dari The Quant.",
-        "rating_pct": 99.5,
-        "risk_score": 0,
-        "tier_label": "⚖️ Mid-Level",
-        "profile_url": "https://www.g2g.com/id/categories/minecraft-account",
-        "seller_name": "test",
-        "price_g2g_idr": 123000,
-        "reviews_count": 8500,
-        "delivery_speed": "Instant Delivery",
-        "is_recommended": false
       }
     ]
   },
