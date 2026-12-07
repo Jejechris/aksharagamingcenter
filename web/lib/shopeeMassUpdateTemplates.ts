@@ -312,7 +312,14 @@ export function computeShopeeMassUpdateDiffs(params: {
       (Math.abs(priceDiff) >= 100 || stockDiff !== 0);
 
     const missingParentSku = Boolean(matchedCatalog && !entry.parent_sku.trim());
-    const needsBasicCleanup = Boolean(entry.needs_basic_cleanup || missingParentSku);
+    const missingDisclaimer = Boolean(
+      matchedCatalog &&
+        !entry.is_legacy_duplicate &&
+        !String(entry.last_description || "").includes("CATATAN PENTING PEMBELI")
+    );
+    const needsBasicCleanup = Boolean(
+      entry.needs_basic_cleanup || missingParentSku || missingDisclaimer
+    );
     const needsShippingSync =
       entry.weight_grams !== 1 ||
       entry.length_cm !== 0 ||
@@ -346,6 +353,7 @@ export function computeShopeeMassUpdateDiffs(params: {
     }
     if (missingParentSku) reasons.push("SKU Induk kosong");
     if (entry.needs_basic_cleanup && !entry.is_legacy_duplicate) reasons.push("Deskripsi lama (Pasal 14080)");
+    if (missingDisclaimer) reasons.push("Tambah Disclaimer Pembeli");
     if (needsRepublishArchive) {
       reasons.push(
         entry.is_legacy_duplicate
@@ -924,6 +932,7 @@ export async function parseShopeeMassUpdateWorkbook(params: {
       });
       partial.needs_basic_cleanup =
         !parentSku ||
+        !descRaw.includes("CATATAN PENTING PEMBELI") ||
         issues.some((i) => i.severity === "error" || /14080|amplop/i.test(i.message));
     }
 

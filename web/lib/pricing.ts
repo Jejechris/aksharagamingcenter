@@ -3,7 +3,13 @@
  * dan preset program biaya Shopee Indonesia.
  */
 
-export type ShopeeFeePresetId = "reguler" | "pecah_telur_aff10" | "xtra_ongkir" | "flash_promo";
+export type ShopeeFeePresetId =
+  | "reguler"
+  | "promo_xtra"
+  | "pecah_telur_aff10"
+  | "xtra_ongkir"
+  | "flash_promo"
+  | "gox_kat_d";
 
 export interface ShopeeFeePreset {
   id: ShopeeFeePresetId;
@@ -17,15 +23,23 @@ export interface ShopeeFeePreset {
 export const SHOPEE_FEE_PRESETS: Record<ShopeeFeePresetId, ShopeeFeePreset> = {
   reguler: {
     id: "reguler",
-    label: "Reguler Non-Program (8% + Rp 1.000)",
+    label: "Reguler Non-Program (8% + Rp 1.250)",
     shortLabel: "Reguler 8%",
     adminFeePct: 8.0,
-    fixedFeeIdr: 1000,
-    description: "Biaya admin standar seller digital tanpa program Gratis Ongkir Xtra / Cashback Xtra.",
+    fixedFeeIdr: 1250,
+    description: "Biaya admin Kategori D + biaya proses Rp 1.250 per pesanan tanpa program Promo/GOX.",
+  },
+  promo_xtra: {
+    id: "promo_xtra",
+    label: "Promo XTRA Aktif (12.5% + Rp 1.250)",
+    shortLabel: "Promo XTRA 12.5%",
+    adminFeePct: 12.5,
+    fixedFeeIdr: 1250,
+    description: "Paling direkomendasikan untuk pecah telur: Admin 8% + Layanan Promo XTRA 4.5% (Voucher Cashback) + Rp 1.250.",
   },
   pecah_telur_aff10: {
     id: "pecah_telur_aff10",
-    label: "Pecah Telur + Affiliate 10% (9.5% Admin + 10% Aff + Rp 1.250)",
+    label: "Pecah Telur + Affiliate 10% (19.5% + Rp 1.250)",
     shortLabel: "Aff 10% + 9.5%",
     adminFeePct: 19.5,
     fixedFeeIdr: 1250,
@@ -33,19 +47,27 @@ export const SHOPEE_FEE_PRESETS: Record<ShopeeFeePresetId, ShopeeFeePreset> = {
   },
   xtra_ongkir: {
     id: "xtra_ongkir",
-    label: "Star / Gratis Ongkir Xtra (12% + Rp 1.000)",
-    shortLabel: "Xtra / Star 12%",
-    adminFeePct: 12.0,
-    fixedFeeIdr: 1000,
-    description: "Simulasi potongan toko Star Seller / program Xtra (~8% admin + ~4% layanan program).",
+    label: "Star / Layanan Xtra Umum (12.5% + Rp 1.250)",
+    shortLabel: "Xtra / Star 12.5%",
+    adminFeePct: 12.5,
+    fixedFeeIdr: 1250,
+    description: "Simulasi potongan toko program Promo XTRA / layanan cashback (~8% admin + 4.5% layanan program + Rp 1.250).",
   },
   flash_promo: {
     id: "flash_promo",
-    label: "Flash Sale + Voucher Toko (14.5% + Rp 1.000)",
-    shortLabel: "Promo Xtra 14.5%",
+    label: "Promo XTRA + Campaign / Voucher (14.5% + Rp 1.250)",
+    shortLabel: "Campaign 14.5%",
     adminFeePct: 14.5,
-    fixedFeeIdr: 1000,
+    fixedFeeIdr: 1250,
     description: "Margin guard saat kampanye promo, voucher toko, dan subsidi campaign aktif bersamaan.",
+  },
+  gox_kat_d: {
+    id: "gox_kat_d",
+    label: "Gratis Ongkir XTRA Kat. D (16.5% + Rp 1.250 - Hindari!)",
+    shortLabel: "GOX Kat. D 16.5%",
+    adminFeePct: 16.5,
+    fixedFeeIdr: 1250,
+    description: "Admin 8% + GOX Kategori D 8.5% + Rp 1.250. TIDAK disarankan untuk game digital (pembeli tetap bayar flat Rp 0 ongkir).",
   },
 };
 

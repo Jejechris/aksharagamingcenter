@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   Shield,
   KeyRound,
@@ -18,7 +17,23 @@ export default function AdminLoginPage() {
   const [showPin, setShowPin] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [storefrontUrl, setStorefrontUrl] = useState(
+    process.env.NEXT_PUBLIC_CLAIM_URL ||
+      process.env.NEXT_PUBLIC_CLAIM_BASE_URL ||
+      "https://claimakshara.vercel.app"
+  );
   const router = useRouter();
+
+  useEffect(() => {
+    if (
+      !process.env.NEXT_PUBLIC_CLAIM_URL &&
+      !process.env.NEXT_PUBLIC_CLAIM_BASE_URL &&
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ) {
+      setStorefrontUrl("http://localhost:3001");
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,12 +162,12 @@ export default function AdminLoginPage() {
 
         {/* Back Link to Public Storefront */}
         <div className="text-center mt-6">
-          <Link
-            href="/"
+          <a
+            href={storefrontUrl}
             className="text-xs text-slate-500 hover:text-slate-800 transition-colors inline-flex items-center gap-1 font-medium"
           >
             &larr; Kembali ke Storefront
-          </Link>
+          </a>
         </div>
       </div>
     </div>

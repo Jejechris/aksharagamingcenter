@@ -23,7 +23,7 @@ export interface LiveEnebaListing {
   is_global?: boolean;
 }
 
-const JUNK_LISTING_RE = /\b(dlc|expansion|season pass|starter pack|skin|outfit|coins?|points?|bundle only|ost|soundtrack|artbook|random|mystery|account|shark\s*card|cash\s*card|megalodon|great\s*white|whale\s*shark|tiger\s*shark|bull\s*shark|criminal\s*enterprise|gift\s*card|wallet|voucher|upgrade|deluxe\s*upgrade|subscription|trial|game\s*pass)\b/i;
+const JUNK_LISTING_RE = /\b(dlc|expansion|season\s*pass|starter\s*pack|pack|add-?on|skin|outfit|coins?|points?|bundle\s*only|ost|soundtrack|artbook|random|mystery|account|shark\s*card|cash\s*card|megalodon|great\s*white|whale\s*shark|tiger\s*shark|bull\s*shark|criminal\s*enterprise|gift\s*card|wallet|voucher|upgrade|deluxe\s*upgrade|subscription|trial|game\s*pass|too\s*many\s*cooks|surf\s*n\s*turf|campfire\s*cook\s*off)\b/i;
 const NON_GLOBAL_REGION_RE = /\b(europe|eu\s*key|eu\s*only|turkey|argentina|latam|cis|russia|brazil|united\s*states|asia|row|china|india|indonesia|japan|korea|uk\s*only)\b/i;
 const CONSOLE_ONLY_RE = /\b(ps4|ps5|playstation|psn|nintendo|switch|xbox\s+one|xbox\s+series(?:\s*[xs|]+)?)\b/i;
 const PC_PLATFORM_RE = /\b(pc|windows\s*store|windows\s*10|windows\s*11|steam|rockstar|gog|ea\s*app|origin|epic|ubisoft|official\s*website)\b/i;
@@ -371,10 +371,35 @@ export function filterCleanEnebaListings(
       return false;
     }
 
-    // 3. Blokir junk, shark card, cashback bundle, DLC, akun, dan Green Gift pihak ketiga tak resmi
-    if (!queryWantsDlcOrAccount && JUNK_LISTING_RE.test(tLow)) return false;
+    // 3. Blokir junk, pack/DLC, shark card, cashback bundle, akun, dan Green Gift pihak ketiga tak resmi
+    if (!queryWantsDlcOrAccount && (JUNK_LISTING_RE.test(tLow) || /-(?:dlc|pack|add-on|soundtrack|season-pass|upgrade)\b/i.test(uLow))) {
+      return false;
+    }
     if (l.is_account && !qLow.includes("account")) return false;
     if (uLow.includes("/other-") && /green\s*gift/i.test(tLow)) return false;
+
+    // 3b. Cegah tabrakan subjudul beda franchise (mis. "Injustice: Gods Among Us" atau "The Wolf Among Us" saat mencari "Among Us")
+    const cleanedListingTitle = cleanEnebaListingTitle(l.title)
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const cleanedQueryNorm = qLow
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const listingMeaningfulTokens = cleanedListingTitle
+      .split(/\s+/)
+      .filter((w) => w.length >= 2 && !["the", "edition", "standard", "pc", "steam", "rockstar", "games", "global", "key", "gift"].includes(w));
+    if (
+      cleanedQueryNorm &&
+      queryTokens.length > 0 &&
+      queryTokens.length <= 2 &&
+      listingMeaningfulTokens.length >= queryTokens.length + 2 &&
+      !cleanedListingTitle.startsWith(cleanedQueryNorm)
+    ) {
+      return false;
+    }
 
     // 4. Hindari salah cocok edisi klasik/tahun lama vs remake modern
     const legacyMatch = tLow.match(/\b(199\d|200\d|201[0-5]|classic|hd edition|biohazard 4)\b/i);

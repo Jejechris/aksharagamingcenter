@@ -99,7 +99,7 @@
       "price_shopee_idr": 129000,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "44722413695": {
@@ -155,7 +155,7 @@
       "price_shopee_idr": 155000,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "44722425070": {
@@ -211,7 +211,7 @@
       "price_shopee_idr": 159000,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "44722425080": {
@@ -379,7 +379,7 @@
       "price_shopee_idr": 97900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "48372589483": {
@@ -407,7 +407,7 @@
       "price_shopee_idr": 430900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "48372589484": {
@@ -435,7 +435,7 @@
       "price_shopee_idr": 376900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "49368859166": {
@@ -491,7 +491,7 @@
       "price_shopee_idr": 24900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "49772587951": {
@@ -519,7 +519,7 @@
       "price_shopee_idr": 117900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "49772587952": {
@@ -547,7 +547,7 @@
       "price_shopee_idr": 472900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "50972410645": {
@@ -575,7 +575,7 @@
       "price_shopee_idr": 164900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "50972410646": {
@@ -603,7 +603,7 @@
       "price_shopee_idr": 148900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "51668842305": {
@@ -687,7 +687,7 @@
       "price_shopee_idr": 88900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "53772546971": {
@@ -715,7 +715,7 @@
       "price_shopee_idr": 16900,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "53972392671": {
@@ -743,7 +743,7 @@
       "price_shopee_idr": 279000,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "53972392672": {
@@ -771,7 +771,7 @@
       "price_shopee_idr": 50000,
       "republish_action": "",
       "is_legacy_duplicate": false,
-      "needs_basic_cleanup": false,
+      "needs_basic_cleanup": true,
       "last_price_changed_at": null
     },
     "53972392727": {

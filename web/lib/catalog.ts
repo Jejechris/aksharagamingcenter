@@ -20,7 +20,7 @@ const starterBackupPath = path.resolve(process.cwd(), "data", "starter_catalog_b
 export const USD_IDR_RATE = 16350;
 export const QRIS_FEE_PCT = 0.007; // 0.7%
 export const SHOPEE_ADMIN_FEE_PCT = 0.08; // 8.0%
-export const SHOPEE_FIXED_FEE_IDR = 1000;
+export const SHOPEE_FIXED_FEE_IDR = 1250;
 export const PACKAGING_COST_IDR = 0; // Pure digital mode = Rp 0; Physical Envelope = Rp 2.000
 
 // In-memory catalog cache

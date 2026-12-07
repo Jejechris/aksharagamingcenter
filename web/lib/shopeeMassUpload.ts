@@ -169,6 +169,8 @@ export function buildPureDigitalListingCopy(params: {
       ]
     : [];
 
+  const buyerDisclaimerLines = buildBuyerDisclaimerLines();
+
   let lines: string[] = [];
 
   if (style === "clean") {
@@ -201,6 +203,7 @@ export function buildPureDigitalListingCopy(params: {
           ]
         : []),
       ...faqBlock,
+      ...buyerDisclaimerLines,
       ``,
       hashtags,
     ];
@@ -234,6 +237,7 @@ export function buildPureDigitalListingCopy(params: {
           ]
         : []),
       ...faqBlock,
+      ...buyerDisclaimerLines,
       ``,
       hashtags,
     ];
@@ -271,6 +275,8 @@ export function buildPureDigitalListingCopy(params: {
           ]
         : []),
       ...faqBlock,
+      ...buyerDisclaimerLines,
+      ``,
       hashtags,
     ];
   } else {
@@ -311,6 +317,8 @@ export function buildPureDigitalListingCopy(params: {
               ]
             : []),
           ...faqBlock,
+          ...buyerDisclaimerLines,
+          ``,
           hashtags,
         ]
       : [
@@ -343,6 +351,8 @@ export function buildPureDigitalListingCopy(params: {
               ]
             : []),
           ...faqBlock,
+          ...buyerDisclaimerLines,
+          ``,
           hashtags,
         ];
   }
@@ -352,6 +362,16 @@ export function buildPureDigitalListingCopy(params: {
     description: stripEmojisAndUnsafeSymbols(lines.join("\n")).slice(0, 2990),
     hashtags,
   };
+}
+
+export function buildBuyerDisclaimerLines(): string[] {
+  return [
+    `CATATAN PENTING PEMBELI (WAJIB DIBACA):`,
+    `- Mohon konfirmasi ketersediaan stok, edisi, serta harga terbaru kepada admin melalui fitur pesan toko sebelum melakukan checkout.`,
+    `- Harga dan stok sewaktu-waktu dapat menyesuaikan ketersediaan distributor resmi. Jika terjadi ketidaksesuaian harga atau stok saat pesanan masuk, admin berhak mengonfirmasi ulang atau membatalkan pesanan demi menjaga transparansi transaksi.`,
+    `- Pastikan perangkat PC Anda memenuhi spesifikasi minimum game dan wilayah aktivasi yang tertera pada deskripsi produk.`,
+    `- Dengan melakukan pemesanan, pembeli dianggap telah membaca, memahami, dan menyetujui seluruh deskripsi, aturan garansi, serta syarat dan ketentuan toko.`,
+  ];
 }
 
 export function validateMassUploadItems(items: ShopeeMassProductInput[]): ShopeeValidationIssue[] {
