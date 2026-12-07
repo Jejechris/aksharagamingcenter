@@ -1,5 +1,32 @@
 [
   {
+    "id": "g2g-7-days-to-die",
+    "title": "7 Days to Die",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 94900,
+    "target_margin_pct": 23.3,
+    "status": "active",
+    "selected_seller_id": "g2g-G1739456035246GU",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 28,
+        "seller_id": "g2g-G1739456035246GU",
+        "tier_desc": "0 Hours Played + Full/Original Email Access + Instant Delivery 2x Verified (delivery_speed=instant, mode=[\"instant_inventory\"], delay=0m) | Title: \"7 Days to Die | | Fresh Steam account | Instant delivery |\" ($3.39 USD / stok 28)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "profile_url": "https://www.g2g.com/id/categories/7-days-to-die-account/offer/G1739456035246GU",
+        "seller_name": "steamgame007",
+        "price_g2g_idr": 63470,
+        "reviews_count": 360,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": true
+      }
+    ]
+  },
+  {
     "id": "eneba-among-us-cdkey",
     "title": "Among Us",
     "platform": "Steam",
@@ -226,6 +253,33 @@
         "instant_verified_2x": true,
         "is_instant_delivery": true,
         "instant_mismatch_warning": false
+      }
+    ]
+  },
+  {
+    "id": "g2g-ark-survival-ascended",
+    "title": "ARK: Survival Ascended",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 239900,
+    "target_margin_pct": 20.7,
+    "status": "active",
+    "selected_seller_id": "g2g-G1767782025111BK",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 16,
+        "seller_id": "g2g-G1767782025111BK",
+        "tier_desc": "0 Hours Played + Full/Original Email Access + Instant Delivery 2x Verified (delivery_speed=instant, mode=[\"instant_inventory\"], delay=0m) | Title: \"ARK: Survival Ascended (0 hours played) (New Steam Account) (Full Email Access) {Instant Delivery}\" ($9.00 USD / stok 16)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "profile_url": "https://www.g2g.com/id/categories/ark-survival-ascended-accounts/offer/G1767782025111BK",
+        "seller_name": "jlchacha",
+        "price_g2g_idr": 168613,
+        "reviews_count": 177,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": true
       }
     ]
   },
@@ -877,6 +931,33 @@
         "delivery_time_minutes": 10,
         "instant_mismatch_reason": "Judul mengklaim Instant, namun faktual G2G butuh ~10 menit (manual).",
         "instant_mismatch_warning": true
+      }
+    ]
+  },
+  {
+    "id": "eneba-dying-light-ee-cdkey",
+    "title": "Dying Light: Essentials Edition",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 69900,
+    "target_margin_pct": 26.8,
+    "status": "active",
+    "selected_seller_id": "eneba-dying-light-ee-cdkey-eneba-seller",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 22,
+        "seller_id": "eneba-dying-light-ee-cdkey-eneba-seller",
+        "tier_desc": "Region GLOBAL Steam Key (CD-Key, bukan akun) | Can activate in Indonesia=true | Schema.org InStock (22 offers live) • Rp 39.844 base IDR (+8% checkout fee -> Rp 44.000)",
+        "rating_pct": 99.8,
+        "risk_score": 0,
+        "tier_label": "🛡️ ENEBA CDKEY GLOBAL (0% HACKBACK)",
+        "profile_url": "https://www.eneba.com/steam-dying-light-essentials-edition-steam-pc-key-global?currency=IDR",
+        "seller_name": "Eneba Global • Steam",
+        "price_g2g_idr": 44000,
+        "reviews_count": 25000,
+        "delivery_speed": "Instant 0-Detik (CD-Key Global)",
+        "is_recommended": true
       }
     ]
   },
@@ -1888,6 +1969,33 @@
     ]
   },
   {
+    "id": "eneba-killing-floor-2-cdkey",
+    "title": "Killing Floor 2",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 54900,
+    "target_margin_pct": 27.4,
+    "status": "active",
+    "selected_seller_id": "eneba-killing-floor-2-cdkey-eneba-seller",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 35,
+        "seller_id": "eneba-killing-floor-2-cdkey-eneba-seller",
+        "tier_desc": "Region GLOBAL Steam Key (CD-Key, bukan akun) | Can activate in Indonesia=true | Schema.org InStock (35 offers live) • Rp 30.680 base IDR (+8% checkout fee -> Rp 34.000)",
+        "rating_pct": 99.8,
+        "risk_score": 0,
+        "tier_label": "🛡️ ENEBA CDKEY GLOBAL (0% HACKBACK)",
+        "profile_url": "https://www.eneba.com/steam-killing-floor-2-steam-key-global?currency=IDR",
+        "seller_name": "Eneba Global • Steam",
+        "price_g2g_idr": 34000,
+        "reviews_count": 25000,
+        "delivery_speed": "Instant 0-Detik (CD-Key Global)",
+        "is_recommended": true
+      }
+    ]
+  },
+  {
     "id": "g2g-left4dead2",
     "title": "Left 4 Dead 2",
     "platform": "Steam",
@@ -2810,6 +2918,75 @@
     ]
   },
   {
+    "id": "eneba-plateup-cdkey",
+    "title": "PlateUp!",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 49900,
+    "target_margin_pct": 29,
+    "status": "active",
+    "selected_seller_id": "eneba-plateup-cdkey-eneba-seller",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 37,
+        "seller_id": "eneba-plateup-cdkey-eneba-seller",
+        "tier_desc": "Region GLOBAL Steam Key (CD-Key, bukan akun) | Can activate in Indonesia=true | Schema.org InStock (37 offers live) • Rp 27.692 base IDR (+8% checkout fee -> Rp 30.000)",
+        "rating_pct": 99.8,
+        "risk_score": 0,
+        "tier_label": "🛡️ ENEBA CDKEY GLOBAL (0% HACKBACK)",
+        "profile_url": "https://www.eneba.com/steam-plateup-pc-steam-key-global?currency=IDR",
+        "seller_name": "Eneba Global • Steam",
+        "price_g2g_idr": 30000,
+        "reviews_count": 25000,
+        "delivery_speed": "Instant 0-Detik (CD-Key Global)",
+        "is_recommended": true
+      }
+    ]
+  },
+  {
+    "id": "g2g-project-zomboid",
+    "title": "Project Zomboid",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 94900,
+    "target_margin_pct": 21.1,
+    "status": "active",
+    "selected_seller_id": "g2g-G1752908333634IY",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 2,
+        "seller_id": "g2g-G1752908333634IY",
+        "tier_desc": "0 Hours Played + Full/Original Email Access + Instant Delivery 2x Verified (delivery_speed=instant, mode=[\"instant_inventory\"], delay=0m) | Title: \"INSTANT| [STEAM] Project Zomboid | 0 Hours Playing | Original Mail | Can Change Data\" | Backup seller instant+0h: xunyou (G1791442995044QG, $3.00, qty=10, 8 ord) ($3.50 USD / stok 2)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "profile_url": "https://www.g2g.com/id/categories/project-zomboid-accounts/offer/G1752908333634IY",
+        "seller_name": "CNLTeam",
+        "price_g2g_idr": 65572,
+        "reviews_count": 319,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": true
+      },
+      {
+        "tier": "lowest_price",
+        "stock": 10,
+        "seller_id": "g2g-G1791442995044QG",
+        "tier_desc": "Backup 0H + Full Email + Instant ($3.00 / stok 10, 8 ord)",
+        "rating_pct": 100,
+        "risk_score": 5,
+        "tier_label": "⚡ Backup 0H + Instant",
+        "profile_url": "https://www.g2g.com/id/categories/project-zomboid-accounts/offer/G1791442995044QG",
+        "seller_name": "xunyou",
+        "price_g2g_idr": 56189,
+        "reviews_count": 8,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": false
+      }
+    ]
+  },
+  {
     "id": "eneba-trend-psychonauts2-07910",
     "title": "Psychonauts 2",
     "platform": "Steam",
@@ -2851,19 +3028,19 @@
     "selected_seller_id": "g2g-G1794182899451QR",
     "sellers": [
       {
-        "seller_id": "g2g-G1794182899451QR",
-        "seller_name": "AccKing0",
         "tier": "ultra_safe",
-        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "stock": 41,
+        "seller_id": "g2g-G1794182899451QR",
         "tier_desc": "Fresh 0H Played + Instant Inventory G2G ($4.00 USD / stok 41). Full access ganti data.",
         "rating_pct": 100,
-        "reviews_count": 100,
-        "price_g2g_idr": 73629,
-        "delivery_speed": "Instant Delivery (2x Verified)",
-        "stock": 41,
         "risk_score": 0,
-        "is_recommended": true,
-        "profile_url": "https://www.g2g.com/id/categories/ready-or-not-account/offer/G1794182899451QR"
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "profile_url": "https://www.g2g.com/id/categories/ready-or-not-account/offer/G1794182899451QR",
+        "seller_name": "AccKing0",
+        "price_g2g_idr": 73629,
+        "reviews_count": 100,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": true
       }
     ]
   },
@@ -3544,6 +3721,33 @@
     ]
   },
   {
+    "id": "eneba-subnautica-cdkey",
+    "title": "Subnautica",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 194900,
+    "target_margin_pct": 21.6,
+    "status": "active",
+    "selected_seller_id": "eneba-subnautica-cdkey-eneba-seller",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 22,
+        "seller_id": "eneba-subnautica-cdkey-eneba-seller",
+        "tier_desc": "Region GLOBAL Steam Key (CD-Key, bukan akun) | Can activate in Indonesia=true | Schema.org InStock (22 offers live) • Rp 124.315 base IDR (+8% checkout fee -> Rp 135.000)",
+        "rating_pct": 99.8,
+        "risk_score": 0,
+        "tier_label": "🛡️ ENEBA CDKEY GLOBAL (0% HACKBACK)",
+        "profile_url": "https://www.eneba.com/steam-subnautica-steam-key-global?currency=IDR",
+        "seller_name": "Eneba Global • Steam",
+        "price_g2g_idr": 135000,
+        "reviews_count": 25000,
+        "delivery_speed": "Instant 0-Detik (CD-Key Global)",
+        "is_recommended": true
+      }
+    ]
+  },
+  {
     "id": "g2g-terraria-acc",
     "title": "Terraria",
     "platform": "Steam",
@@ -3954,6 +4158,33 @@
         "instant_verified_2x": true,
         "is_instant_delivery": true,
         "instant_mismatch_warning": false
+      }
+    ]
+  },
+  {
+    "id": "g2g-the-outlast-trials",
+    "title": "The Outlast Trials",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 64900,
+    "target_margin_pct": 27.9,
+    "status": "active",
+    "selected_seller_id": "g2g-G1720161683981IM",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 9,
+        "seller_id": "g2g-G1720161683981IM",
+        "tier_desc": "0 Hours Played + Full/Original Email Access + Instant Delivery 2x Verified (delivery_speed=instant, mode=[\"instant_inventory\"], delay=0m) | Title: \"Instant - The Outlast Trials - Steam Account Fist Email 0 Hours Fresh Account\" ($2.14 USD / stok 9)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "profile_url": "https://www.g2g.com/id/categories/the-outlast-trials-accounts/offer/G1720161683981IM",
+        "seller_name": "luckygirI",
+        "price_g2g_idr": 40092,
+        "reviews_count": 320,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": true
       }
     ]
   },
