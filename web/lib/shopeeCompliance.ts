@@ -26,19 +26,40 @@ export function formatCleanShopeeTitle(params: {
   const rawPlatform = (params.platform || "PC").trim();
   const category = (params.category || "").toLowerCase();
 
-  const typeSuffix = /redeem/i.test(category)
-    ? "Redeem Code"
-    : /key|cdkey|license/i.test(category)
-    ? "CD-Key"
-    : "Private";
+  const cleanPlatform = rawPlatform
+    .replace(/^PC\s*\/\s*/i, "")
+    .split("/")[0]
+    .trim() || "Steam";
 
-  const hasPlatform =
-    rawPlatform.length > 0 &&
-    rawTitle.toLowerCase().includes(rawPlatform.toLowerCase());
+  const isRedeem = /redeem/i.test(category);
+  const isCdKey = !isRedeem && /key|cdkey|license/i.test(category);
 
-  let formatted = hasPlatform
-    ? `${rawTitle} - ${typeSuffix}`
-    : `${rawTitle} (${rawPlatform}) - ${typeSuffix}`;
+  let formatted: string;
+  if (isCdKey) {
+    const hasPlatform =
+      rawPlatform.length > 0 &&
+      rawTitle.toLowerCase().includes(rawPlatform.toLowerCase());
+    formatted = hasPlatform
+      ? `${rawTitle} - CD-Key`
+      : `${rawTitle} (${rawPlatform}) - CD-Key`;
+  } else if (isRedeem) {
+    // Sertakan "Game PC" agar lulus audit kualitas Shopee ("Memasukkan merek/produk di nama produk")
+    const hasGamePc = /\bgame\s*pc\b|\bpc\s*game\b/i.test(rawTitle);
+    const base = hasGamePc ? rawTitle : `${rawTitle} Game PC`;
+    const hasPlat = base.toLowerCase().includes(cleanPlatform.toLowerCase());
+    formatted = hasPlat
+      ? `${base} - Redeem Code`
+      : `${base} ${cleanPlatform} - Redeem Code`;
+  } else {
+    // Hindari "(Platform) - Private" (rawan limit trafik & penalti digital); gunakan format terbukti 4/4 Sangat Baik
+    const cleanBase = rawTitle.replace(/:/g, " ").replace(/\s+/g, " ").trim();
+    const hasGamePc = /\bgame\s*pc\b|\bpc\s*game\b/i.test(cleanBase);
+    const withType = hasGamePc ? cleanBase : `${cleanBase} Game PC`;
+    const hasPlat = withType.toLowerCase().includes(cleanPlatform.toLowerCase());
+    formatted = hasPlat
+      ? `${withType} - Original`
+      : `${withType} ${cleanPlatform} - Original`;
+  }
 
   // Bersihkan emoji/karakter non-standar dari judul
   formatted = stripEmojisAndUnsafeSymbols(formatted).replace(/\s+/g, " ").trim();

@@ -389,9 +389,10 @@ export async function POST(req: NextRequest) {
           entry.needs_basic_cleanup = false;
           if (catGame) {
             const cleanBaseTitle = row.recommended_title
-              .replace(/\s*\([^)]*\)\s*-\s*(Private|CD-Key|Redeem Code).*$/i, "")
+              .replace(/\s*(?:Game PC\s+[^-]+\s*-\s*Original|\([^)]*\)\s*-\s*(?:Private|CD-Key|Redeem Code)).*$/i, "")
               .trim();
-            if (cleanBaseTitle && catGame.title !== cleanBaseTitle) {
+            const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+            if (cleanBaseTitle && norm(catGame.title || "") !== norm(cleanBaseTitle)) {
               catGame.title = cleanBaseTitle;
               catalogTouched = true;
             }
