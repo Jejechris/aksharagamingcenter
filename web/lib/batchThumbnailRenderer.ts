@@ -429,16 +429,7 @@ export async function renderSignatureCoverToCanvas(
   ctx.fillText(microBottom, 62, 1012);
   ctx.restore();
 
-  // Layer 2: Subtle Diagonal Brand Watermark (transparan, tidak menutup artwork)
-  ctx.save();
-  ctx.translate(540, 560);
-  ctx.rotate((-35 * Math.PI) / 180);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.font = "bold 32px 'Inter', sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(`${storeBrandName.toUpperCase()} • ORIGINAL`, 0, -90);
-  ctx.fillText(`AUTHENTIC PRODUCT • ${storeBrandName.toUpperCase()}`, 0, 90);
-  ctx.restore();
+  // Layer 2: Center diagonal watermark omitted so game artwork stays 100% unobstructed for Shopee OCR
 
   ctx.restore(); // End inner poster clip
 
