@@ -621,6 +621,33 @@
     ]
   },
   {
+    "id": "steam-gift-drg-548430",
+    "title": "Deep Rock Galactic",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 84900,
+    "target_margin_pct": 23.3,
+    "status": "active",
+    "selected_seller_id": "steam-id-gift-548430",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 25,
+        "seller_id": "steam-id-gift-548430",
+        "tier_desc": "Promo resmi Steam Indonesia -70% hingga 17 Des (Rp 56.699). Co-op 4 pemain, 0% Hackback.",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "🛡️ STEAM GIFT RESMI INDONESIA",
+        "profile_url": "https://store.steampowered.com/app/548430/",
+        "seller_name": "Steam Store Indonesia (Official Gift)",
+        "price_g2g_idr": 56699,
+        "reviews_count": 50000,
+        "delivery_speed": "Instant Gift Resmi Indonesia",
+        "is_recommended": true
+      }
+    ]
+  },
+  {
     "id": "eneba-dont-starve-cdkey",
     "title": "Don't Starve Together",
     "platform": "Steam",
@@ -1825,6 +1852,7 @@
         "rating_pct": 100,
         "tier_label": "⚖️ BALANCED TIER",
         "trust_tier": "Moderate (B)",
+        "is_sold_out": true,
         "live_status": "delisted",
         "offer_title": "Instant - It Takes Two Steam Account 0 Hours Fresh Account",
         "profile_url": "https://www.g2g.com/id/categories/it-takes-two-account/offer/G1720779380192FS",
@@ -1855,63 +1883,9 @@
         "is_instant_delivery": false,
         "delivery_time_minutes": 10,
         "instant_mismatch_reason": "Judul mengklaim Instant, namun faktual G2G butuh ~10 menit (manual).",
-        "instant_mismatch_warning": true,
-        "is_sold_out": true
+        "instant_mismatch_warning": true
       }
-    ],
-    "metrics": {
-      "selected_seller": {
-        "tier": "ultra_safe",
-        "stock": 10,
-        "offer_id": "G1739740193675NZ",
-        "verified": false,
-        "is_online": true,
-        "price_usd": 6.36,
-        "seller_id": "g2g-G1739740193675NZ",
-        "tier_desc": "Trust Score 66/100 (Moderate (B)) • Rating 94% (7 order).",
-        "rating_pct": 94,
-        "tier_label": "🛡️ TOP VERIFIED • INSTANT",
-        "trust_tier": "Moderate (B)",
-        "live_status": "live",
-        "offer_title": "Instant - [STEAM] It Takes Two | Original Mail | 0H Played | Full access | Fast Delivery",
-        "profile_url": "https://www.g2g.com/id/categories/it-takes-two-account/offer/G1739740193675NZ",
-        "seller_name": "qi122",
-        "trust_score": 66,
-        "cogs_net_idr": 117888,
-        "fresh_status": "verified_fresh",
-        "qris_fee_idr": 819,
-        "seller_level": "New Seller",
-        "delivery_time": "instant",
-        "price_g2g_idr": 117069,
-        "quality_score": 93,
-        "reviews_count": 0,
-        "seller_orders": 7,
-        "seller_rating": 94,
-        "delivery_speed": "Instant Delivery (2x Verified)",
-        "has_zero_hours": true,
-        "is_recommended": true,
-        "net_margin_pct": 16.7,
-        "net_profit_idr": 26406,
-        "has_first_email": true,
-        "freshness_badges": [
-          "0 Hours Fresh",
-          "First Email / OGE"
-        ],
-        "fallback_search_url": "https://www.g2g.com/id/categories/it-takes-two-account",
-        "instant_verified_2x": true,
-        "is_instant_delivery": true,
-        "instant_mismatch_warning": false
-      },
-      "cogs_g2g_idr": 117069,
-      "qris_fee_idr": 819,
-      "cogs_net_idr": 117888,
-      "shopee_fee_idr": 13906,
-      "packaging_cost_idr": 0,
-      "total_cost_idr": 131794,
-      "net_profit_idr": 26406,
-      "net_margin_pct": 16.7,
-      "break_even_price_idr": 129498
-    }
+    ]
   },
   {
     "id": "g2g-left4dead2",
@@ -2358,6 +2332,7 @@
         "rating_pct": 100,
         "tier_label": "⚠️ KLAIM INSTANT PALSU (MANUAL)",
         "trust_tier": "Caution (C)",
+        "is_sold_out": true,
         "live_status": "delisted",
         "offer_title": "Instant - Monster Hunter Wilds Steam Account Fist Email 0 Hours Fresh Account",
         "profile_url": "https://www.g2g.com/id/categories/monster-hunter-wilds-accounts/offer/G1766065232026WR",
@@ -2388,8 +2363,7 @@
         "is_instant_delivery": false,
         "delivery_time_minutes": 10,
         "instant_mismatch_reason": "Judul mengklaim Instant, namun faktual G2G butuh ~10 menit (manual).",
-        "instant_mismatch_warning": true,
-        "is_sold_out": true
+        "instant_mismatch_warning": true
       },
       {
         "tier": "ultra_safe",
@@ -2478,63 +2452,49 @@
         "instant_mismatch_reason": "Waktu pengiriman faktual G2G: ~10 menit (manual).",
         "instant_mismatch_warning": false
       }
-    ],
-    "metrics": {
-      "selected_seller": {
-        "tier": "mid_level",
-        "stock": 1998,
-        "offer_id": "G1767339905276NF",
-        "verified": false,
-        "is_online": true,
-        "price_usd": 22.69,
-        "seller_id": "g2g-G1767339905276NF",
-        "tier_desc": "Alternatif seimbang (Caution (C)) dengan stok 1998 unit.",
-        "rating_pct": 94,
-        "tier_label": "⚖️ BALANCED TIER",
-        "trust_tier": "Caution (C)",
-        "live_status": "live",
-        "offer_title": "【 Monster Hunter Wilds】STEAM ◈ 0H PLAYED ◈ ORIGINAL EMAIL ◈ FULL ACCESS ◈ FAST",
-        "profile_url": "https://www.g2g.com/id/categories/monster-hunter-wilds-accounts/offer/G1767339905276NF",
-        "seller_name": "TheGearVerse",
-        "trust_score": 37,
-        "cogs_net_idr": 420582,
-        "fresh_status": "verified_fresh",
-        "qris_fee_idr": 2924,
-        "seller_level": "New Seller",
-        "delivery_time": "manual_10m",
-        "price_g2g_idr": 417658,
-        "quality_score": 58,
-        "reviews_count": 0,
-        "seller_orders": 0,
-        "seller_rating": 94,
-        "delivery_speed": "Manual (~10 Menit)",
-        "has_zero_hours": true,
-        "is_recommended": true,
-        "net_margin_pct": -5.9,
-        "net_profit_idr": -25404,
-        "has_first_email": true,
-        "freshness_badges": [
-          "0 Hours Fresh",
-          "First Email / OGE",
-          "Full Data Change"
-        ],
-        "fallback_search_url": "https://www.g2g.com/id/categories/monster-hunter-wilds-accounts",
-        "instant_verified_2x": false,
-        "is_instant_delivery": false,
-        "delivery_time_minutes": 10,
-        "instant_mismatch_reason": "Waktu pengiriman faktual G2G: ~10 menit (manual).",
-        "instant_mismatch_warning": false
+    ]
+  },
+  {
+    "id": "steam-gift-mhw-582010",
+    "title": "Monster Hunter: World",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 149900,
+    "target_margin_pct": 23.2,
+    "status": "active",
+    "selected_seller_id": "steam-id-gift-582010",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 25,
+        "seller_id": "steam-id-gift-582010",
+        "tier_desc": "Promo resmi Steam Indonesia -74% hingga 17 Des (Rp 101.140). 0% Hackback, langsung masuk library akun Steam pembeli.",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "🛡️ STEAM GIFT RESMI INDONESIA",
+        "profile_url": "https://store.steampowered.com/app/582010/",
+        "seller_name": "Steam Store Indonesia (Official Gift)",
+        "price_g2g_idr": 101140,
+        "reviews_count": 50000,
+        "delivery_speed": "Instant Gift Resmi Indonesia",
+        "is_recommended": true
       },
-      "cogs_g2g_idr": 417658,
-      "qris_fee_idr": 2924,
-      "cogs_net_idr": 420582,
-      "shopee_fee_idr": 35722,
-      "packaging_cost_idr": 0,
-      "total_cost_idr": 456304,
-      "net_profit_idr": -25404,
-      "net_margin_pct": -5.9,
-      "break_even_price_idr": 458514
-    }
+      {
+        "tier": "lowest_price",
+        "stock": 5,
+        "seller_id": "g2g-G1706236831336OA",
+        "tier_desc": "Backup akun G2G instant_inventory ($1.92 / stok 5) jika promo Steam berakhir.",
+        "rating_pct": 99,
+        "risk_score": 5,
+        "tier_label": "⚡ BACKUP G2G INSTANT",
+        "profile_url": "https://www.g2g.com/id/categories/monster-hunter-world-account/offer/G1706236831336OA",
+        "seller_name": "G2G Backup • instant_inventory",
+        "price_g2g_idr": 35342,
+        "reviews_count": 1000,
+        "delivery_speed": "Instant Delivery",
+        "is_recommended": false
+      }
+    ]
   },
   {
     "id": "eneba-ai-overcooked2-4269",
@@ -2881,6 +2841,33 @@
     ]
   },
   {
+    "id": "g2g-ready-or-not",
+    "title": "Ready or Not",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 109900,
+    "target_margin_pct": 23.4,
+    "status": "active",
+    "selected_seller_id": "g2g-G1794182899451QR",
+    "sellers": [
+      {
+        "seller_id": "g2g-G1794182899451QR",
+        "seller_name": "AccKing0",
+        "tier": "ultra_safe",
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "tier_desc": "Fresh 0H Played + Instant Inventory G2G ($4.00 USD / stok 41). Full access ganti data.",
+        "rating_pct": 100,
+        "reviews_count": 100,
+        "price_g2g_idr": 73629,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "stock": 41,
+        "risk_score": 0,
+        "is_recommended": true,
+        "profile_url": "https://www.g2g.com/id/categories/ready-or-not-account/offer/G1794182899451QR"
+      }
+    ]
+  },
+  {
     "id": "eneba-rdr2-cdkey",
     "title": "Red Dead Redemption 2",
     "platform": "Rockstar Games",
@@ -3159,6 +3146,33 @@
     ]
   },
   {
+    "id": "steam-gift-re4-2050650",
+    "title": "Resident Evil 4",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 189900,
+    "target_margin_pct": 22.5,
+    "status": "active",
+    "selected_seller_id": "steam-id-gift-2050650",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 25,
+        "seller_id": "steam-id-gift-2050650",
+        "tier_desc": "Promo resmi Steam Indonesia -75% hingga 17 Des (Rp 129.750, normal Rp 519.000). 0% Hackback.",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "🛡️ STEAM GIFT RESMI INDONESIA",
+        "profile_url": "https://store.steampowered.com/app/2050650/",
+        "seller_name": "Steam Store Indonesia (Official Gift)",
+        "price_g2g_idr": 129750,
+        "reviews_count": 50000,
+        "delivery_speed": "Instant Gift Resmi Indonesia",
+        "is_recommended": true
+      }
+    ]
+  },
+  {
     "id": "g2g-sons-of-the-forest",
     "title": "Sons Of The Forest",
     "platform": "Steam",
@@ -3293,60 +3307,7 @@
         "is_instant_delivery": true,
         "instant_mismatch_warning": false
       }
-    ],
-    "metrics": {
-      "selected_seller": {
-        "tier": "ultra_safe",
-        "stock": 13,
-        "offer_id": "G1719912916908XA",
-        "verified": true,
-        "is_online": true,
-        "price_usd": 3.15,
-        "seller_id": "g2g-G1719912916908XA",
-        "tier_desc": "Trust Score 100/100 (Safe (A+)) • Rating 100% (81 order).",
-        "rating_pct": 100,
-        "tier_label": "🛡️ TOP VERIFIED • INSTANT",
-        "trust_tier": "Safe (A+)",
-        "live_status": "live",
-        "offer_title": "Instant - [STEAM] Sons of the Forest | Fresh 0H Played | Original Email(OGE) | Full Access",
-        "profile_url": "https://www.g2g.com/id/categories/sons-of-the-forest-accounts/offer/G1719912916908XA",
-        "seller_name": "qi122",
-        "trust_score": 100,
-        "cogs_net_idr": 58389,
-        "fresh_status": "verified_fresh",
-        "qris_fee_idr": 406,
-        "seller_level": "Trusted Seller",
-        "delivery_time": "instant",
-        "price_g2g_idr": 57983,
-        "quality_score": 100,
-        "reviews_count": 27,
-        "seller_orders": 81,
-        "seller_rating": 100,
-        "delivery_speed": "Instant Delivery (2x Verified)",
-        "has_zero_hours": true,
-        "is_recommended": true,
-        "net_margin_pct": 31.1,
-        "net_profit_idr": 30429,
-        "has_first_email": true,
-        "freshness_badges": [
-          "0 Hours Fresh",
-          "First Email / OGE"
-        ],
-        "fallback_search_url": "https://www.g2g.com/id/categories/sons-of-the-forest-accounts",
-        "instant_verified_2x": true,
-        "is_instant_delivery": true,
-        "instant_mismatch_warning": false
-      },
-      "cogs_g2g_idr": 57983,
-      "qris_fee_idr": 406,
-      "cogs_net_idr": 58389,
-      "shopee_fee_idr": 9082,
-      "packaging_cost_idr": 0,
-      "total_cost_idr": 67471,
-      "net_profit_idr": 30429,
-      "net_margin_pct": 31.1,
-      "break_even_price_idr": 64825
-    }
+    ]
   },
   {
     "id": "g2g-split-fiction",
@@ -3412,6 +3373,7 @@
         "rating_pct": 94,
         "tier_label": "🛡️ TOP VERIFIED • INSTANT",
         "trust_tier": "Caution (C)",
+        "is_sold_out": true,
         "live_status": "delisted",
         "offer_title": "Split Fiction--- Fresh Steam Account--(0 Hours)--FULL Email Access--Auto Delivery",
         "profile_url": "https://www.g2g.com/id/categories/split-fiction-accounts/offer/G1781688307632JL",
@@ -3439,8 +3401,7 @@
         "fallback_search_url": "https://www.g2g.com/id/categories/split-fiction-accounts",
         "instant_verified_2x": true,
         "is_instant_delivery": true,
-        "instant_mismatch_warning": false,
-        "is_sold_out": true
+        "instant_mismatch_warning": false
       },
       {
         "tier": "mid_level",
@@ -3487,63 +3448,7 @@
         "instant_mismatch_reason": "Waktu pengiriman faktual G2G: ~10 menit (manual).",
         "instant_mismatch_warning": false
       }
-    ],
-    "metrics": {
-      "selected_seller": {
-        "tier": "mid_level",
-        "stock": 1997,
-        "offer_id": "G1773461011155HG",
-        "verified": false,
-        "is_online": true,
-        "price_usd": 15.69,
-        "seller_id": "g2g-G1773461011155HG",
-        "tier_desc": "Alternatif seimbang (Moderate (B)) dengan stok 1997 unit.",
-        "rating_pct": 100,
-        "tier_label": "⚖️ BALANCED TIER",
-        "trust_tier": "Moderate (B)",
-        "live_status": "live",
-        "offer_title": "【 Split Fiction】STEAM ◈ 0H PLAYED ◈ ORIGINAL EMAIL(OGE)  ◈ FULL ACCESS ◈ FAST",
-        "profile_url": "https://www.g2g.com/id/categories/split-fiction-accounts/offer/G1773461011155HG",
-        "seller_name": "TheGearVerse",
-        "trust_score": 73,
-        "cogs_net_idr": 290830,
-        "fresh_status": "verified_fresh",
-        "qris_fee_idr": 2022,
-        "seller_level": "New Seller",
-        "delivery_time": "manual_10m",
-        "price_g2g_idr": 288808,
-        "quality_score": 94,
-        "reviews_count": 1,
-        "seller_orders": 1,
-        "seller_rating": 100,
-        "delivery_speed": "Manual (~10 Menit)",
-        "has_zero_hours": true,
-        "is_recommended": true,
-        "net_margin_pct": 14.5,
-        "net_profit_idr": 54668,
-        "has_first_email": true,
-        "freshness_badges": [
-          "0 Hours Fresh",
-          "First Email / OGE",
-          "Full Data Change"
-        ],
-        "fallback_search_url": "https://www.g2g.com/id/categories/split-fiction-accounts",
-        "instant_verified_2x": false,
-        "is_instant_delivery": false,
-        "delivery_time_minutes": 10,
-        "instant_mismatch_reason": "Waktu pengiriman faktual G2G: ~10 menit (manual).",
-        "instant_mismatch_warning": false
-      },
-      "cogs_g2g_idr": 288808,
-      "qris_fee_idr": 2022,
-      "cogs_net_idr": 290830,
-      "shopee_fee_idr": 31402,
-      "packaging_cost_idr": 0,
-      "total_cost_idr": 322232,
-      "net_profit_idr": 54668,
-      "net_margin_pct": 14.5,
-      "break_even_price_idr": 317479
-    }
+    ]
   },
   {
     "id": "g2g-stardew",
@@ -4050,60 +3955,7 @@
         "is_instant_delivery": true,
         "instant_mismatch_warning": false
       }
-    ],
-    "metrics": {
-      "selected_seller": {
-        "tier": "mid_level",
-        "stock": 45,
-        "offer_id": "G1702516910964IE",
-        "verified": true,
-        "is_online": true,
-        "price_usd": 0.55,
-        "seller_id": "g2g-G1702516910964IE",
-        "tier_desc": "Alternatif seimbang (Safe (A+)) dengan stok 52 unit.",
-        "rating_pct": 100,
-        "tier_label": "⚖️ BALANCED TIER",
-        "trust_tier": "Safe (A+)",
-        "live_status": "live",
-        "offer_title": "[Steam acc] The Forest (0 hours played) + Original Email+Ful Access{Instant Delivery}",
-        "profile_url": "https://www.g2g.com/id/categories/the-forest-account/offer/G1702516910964IE",
-        "seller_name": "yubabuneng",
-        "trust_score": 100,
-        "cogs_net_idr": 10195,
-        "fresh_status": "verified_fresh",
-        "qris_fee_idr": 71,
-        "seller_level": "Trusted Seller",
-        "delivery_time": "instant",
-        "price_g2g_idr": 10124,
-        "quality_score": 100,
-        "reviews_count": 50,
-        "seller_orders": 83,
-        "seller_rating": 100,
-        "delivery_speed": "Instant Delivery (2x Verified)",
-        "has_zero_hours": true,
-        "is_recommended": true,
-        "net_margin_pct": 24.3,
-        "net_profit_idr": 4103,
-        "has_first_email": true,
-        "freshness_badges": [
-          "0 Hours Fresh",
-          "First Email / OGE"
-        ],
-        "fallback_search_url": "https://www.g2g.com/id/categories/the-forest-account",
-        "instant_verified_2x": true,
-        "is_instant_delivery": true,
-        "instant_mismatch_warning": false
-      },
-      "cogs_g2g_idr": 10124,
-      "qris_fee_idr": 71,
-      "cogs_net_idr": 10195,
-      "shopee_fee_idr": 2602,
-      "packaging_cost_idr": 0,
-      "total_cost_idr": 12797,
-      "net_profit_idr": 4103,
-      "net_margin_pct": 24.3,
-      "break_even_price_idr": 12441
-    }
+    ]
   },
   {
     "id": "g2g-witcher3",
