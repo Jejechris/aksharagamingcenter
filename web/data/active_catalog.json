@@ -138,10 +138,10 @@
     "sellers": [
       {
         "tier": "lowest_price",
-        "stock": 8,
+        "stock": 5,
         "offer_id": "G1717949942293JS",
         "verified": true,
-        "is_online": false,
+        "is_online": true,
         "price_usd": 0.88,
         "seller_id": "g2g-G1717949942293JS",
         "tier_desc": "Lolos verifikasi 2 lapis (SLS Search + Detail Offer Instant Inventory, 0 menit delay) & Anti-Hackback.",
@@ -167,7 +167,7 @@
         "delivery_speed": "Instant Delivery (2x Verified)",
         "has_zero_hours": false,
         "is_recommended": true,
-        "live_synced_at": "2026-12-08T09:18:18.132Z",
+        "live_synced_at": "2026-12-08T10:33:19.790Z",
         "net_margin_pct": 57.3,
         "net_profit_idr": 29157,
         "has_first_email": false,
@@ -945,6 +945,67 @@
     ]
   },
   {
+    "id": "g2g-dying-light-2",
+    "title": "Dying Light 2: Reloaded Edition",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 179900,
+    "target_margin_pct": 32.4,
+    "status": "active",
+    "selected_seller_id": "g2g-G1730730930951AJ",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 100000,
+        "seller_id": "g2g-G1730730930951AJ",
+        "tier_desc": "0 Hours Played + Can Change Data + Steam ID + Password + Email + Password | Title: \"[STEAM] Dying Light 2: Reloaded Edition | 0H Played | Can Change Data | Fast Delivery\" ($5.61 USD / stok 100000)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "🛡️ 0H + FULL EMAIL ACCESS",
+        "profile_url": "https://www.g2g.com/id/categories/steam-global-account/offer/G1730730930951AJ",
+        "seller_name": "CNLTeam",
+        "price_g2g_idr": 105208,
+        "reviews_count": 1,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": true,
+        "is_sold_out": false,
+        "is_online": true,
+        "live_status": "live",
+        "live_synced_at": "2026-12-08T10:33:20.315Z"
+      },
+      {
+        "tier": "mid_level",
+        "stock": 424227,
+        "seller_id": "g2g-G1784364706892CX",
+        "tier_desc": "0 Hours + Fresh Steam Account + Data Modifiable (update recovery email & password) | Title: \"[Dying Light 2] Fresh Steam Account | 0 Hours | Data Modifiable | Instant Delivery\" ($6.71 USD / stok 424227)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚖️ Backup 0H + Email",
+        "profile_url": "https://www.g2g.com/id/categories/dying-light-2-account/offer/G1784364706892CX",
+        "seller_name": "widen9527",
+        "price_g2g_idr": 125837,
+        "reviews_count": 3,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": false
+      },
+      {
+        "tier": "mid_level",
+        "stock": 2342336,
+        "seller_id": "g2g-G1784364730620RU",
+        "tier_desc": "0 Hours + Fresh Steam Account + Data Modifiable (update recovery email & password) | Title: \"[Dying Light 2] Fresh Steam Account | 0 Hours | Data Modifiable | Instant Delivery\" ($6.71 USD / stok 2342336)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚖️ Backup 0H + Email",
+        "profile_url": "https://www.g2g.com/id/categories/dying-light-2-account/offer/G1784364730620RU",
+        "seller_name": "SellSafeGold",
+        "price_g2g_idr": 125837,
+        "reviews_count": 4,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": false
+      }
+    ]
+  },
+  {
     "id": "eneba-dying-light-ee-cdkey",
     "title": "Dying Light: Essentials Edition",
     "platform": "Steam",
@@ -964,7 +1025,7 @@
         "tier_label": "🛡️ ENEBA CDKEY GLOBAL (0% HACKBACK)",
         "profile_url": "https://www.eneba.com/steam-dying-light-essentials-edition-steam-pc-key-global?currency=IDR",
         "seller_name": "Eneba Global • Steam",
-        "price_g2g_idr": 42000,
+        "price_g2g_idr": 43000,
         "reviews_count": 25000,
         "delivery_speed": "Instant 0-Detik (CD-Key Global)",
         "is_recommended": true
@@ -1399,6 +1460,52 @@
     ]
   },
   {
+    "id": "g2g-garrys-mod",
+    "title": "Garry's Mod",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 61900,
+    "target_margin_pct": 23.5,
+    "status": "active",
+    "selected_seller_id": "g2g-G1703147649342NO",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 8,
+        "seller_id": "g2g-G1703147649342NO",
+        "tier_desc": "0 Hours Played + Can Change Data + Email + Password + Instant Delivery 2x Verified (delivery_speed=instant, mode=[\"instant_inventory\"], delay=0m) | Title: \"INSTANT-[STEAM] Garry's Mod | 0H Played | Can Change Data | Fast Delivery\" ($2.18 USD / stok 8)",
+        "rating_pct": 98.4,
+        "risk_score": 0,
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "profile_url": "https://www.g2g.com/id/categories/garry-s-mod-account/offer/G1703147649342NO",
+        "seller_name": "CNLTeam",
+        "price_g2g_idr": 40883,
+        "reviews_count": 391,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": true,
+        "is_sold_out": false,
+        "is_online": true,
+        "live_status": "live",
+        "live_synced_at": "2026-12-08T10:33:21.101Z"
+      },
+      {
+        "tier": "mid_level",
+        "stock": 28,
+        "seller_id": "g2g-G1737059384894JN",
+        "tier_desc": "0h Played + Original Email + Full Access + Change Data | Title: \"【Garry's Mod】-[STEAM] + (0h Played)+(Full Access )+(Change Data)+(Fast Delivery)\" ($2.29 USD / stok 28)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚖️ Backup 0H + Email",
+        "profile_url": "https://www.g2g.com/id/categories/garry-s-mod-account/offer/G1737059384894JN",
+        "seller_name": "FinanceWZ",
+        "price_g2g_idr": 42946,
+        "reviews_count": 2,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": false
+      }
+    ]
+  },
+  {
     "id": "eneba-gta-v-cdkey",
     "title": "Grand Theft Auto V: Premium Edition",
     "platform": "Rockstar Games",
@@ -1429,7 +1536,7 @@
         "qris_fee_idr": 1421,
         "seller_level": "Top Merchant",
         "delivery_time": "Instant 0-Detik (Rockstar CD-Key Global)",
-        "price_g2g_idr": 207000,
+        "price_g2g_idr": 206000,
         "quality_score": 88,
         "reviews_count": 35000,
         "seller_orders": 35000,
@@ -2340,6 +2447,33 @@
     ]
   },
   {
+    "id": "eneba-shadow-of-war-de-cdkey",
+    "title": "Middle-earth: Shadow of War (Definitive Edition)",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 89900,
+    "target_margin_pct": 26.8,
+    "status": "active",
+    "selected_seller_id": "eneba-shadow-of-war-de-cdkey-eneba-seller",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 999,
+        "seller_id": "eneba-shadow-of-war-de-cdkey-eneba-seller",
+        "tier_desc": "Region GLOBAL Steam Key (CD-Key, bukan akun) | Can activate in Indonesia=true (ID_OK) | Schema.org InStock (IDR 52.731,22) • Rp 52.731 base IDR (+8% checkout fee -> Rp 57.000)",
+        "rating_pct": 99.8,
+        "risk_score": 0,
+        "tier_label": "🛡️ ENEBA CDKEY GLOBAL (0% HACKBACK)",
+        "profile_url": "https://www.eneba.com/steam-middle-earth-shadow-of-war-definitive-edition-steam-key-global?currency=IDR",
+        "seller_name": "Eneba Global • Steam",
+        "price_g2g_idr": 57000,
+        "reviews_count": 25000,
+        "delivery_speed": "Instant 0-Detik (CD-Key Global)",
+        "is_recommended": true
+      }
+    ]
+  },
+  {
     "id": "game-mc-01",
     "title": "Minecraft: Java & Bedrock Edition",
     "platform": "PC / Microsoft",
@@ -2796,6 +2930,94 @@
         "delivery_time_minutes": 10,
         "instant_mismatch_reason": "Waktu pengiriman faktual G2G: ~10 menit (manual).",
         "instant_mismatch_warning": false
+      }
+    ]
+  },
+  {
+    "id": "g2g-peak",
+    "title": "PEAK",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 56900,
+    "target_margin_pct": 28.4,
+    "status": "active",
+    "selected_seller_id": "g2g-G1751567317797GX",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 100000,
+        "seller_id": "g2g-G1751567317797GX",
+        "tier_desc": "0 Hours Playing + Original Mail + Can Change Data | Title: \"Peak |New [STEAM] Account | Original Mail | 0 Hours Playing | Can Change Data | Fast Delivery\" ($1.85 USD / stok 100000)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "🛡️ 0H + FULL EMAIL ACCESS",
+        "profile_url": "https://www.g2g.com/id/categories/peak-accounts/offer/G1751567317797GX",
+        "seller_name": "CNLTeam",
+        "price_g2g_idr": 34694,
+        "reviews_count": 119,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": true,
+        "is_sold_out": false,
+        "is_online": true,
+        "live_status": "live",
+        "live_synced_at": "2026-12-08T10:33:22.787Z"
+      },
+      {
+        "tier": "mid_level",
+        "stock": 60,
+        "seller_id": "g2g-G1752090068853UE",
+        "tier_desc": "0 Hours Played + Original Email + Full Access | Title: \"PEAK |STEAM|0 Hours played+Full access+Can change date+Fast delivery\" ($1.91 USD / stok 60)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚖️ Backup 0H + Email",
+        "profile_url": "https://www.g2g.com/id/categories/peak-accounts/offer/G1752090068853UE",
+        "seller_name": "FinanceWZ",
+        "price_g2g_idr": 35819,
+        "reviews_count": 26,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": false
+      },
+      {
+        "tier": "mid_level",
+        "stock": 996,
+        "seller_id": "g2g-G1766546329857YF",
+        "tier_desc": "0H Played + Original Mail + Full Access | Title: \"[STEAM] PEAK | Original Mail | 0H Played | Full access | Fast Delivery\" ($2.00 USD / stok 996)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚖️ Backup 0H + Email",
+        "profile_url": "https://www.g2g.com/id/categories/peak-accounts/offer/G1766546329857YF",
+        "seller_name": "qi122",
+        "price_g2g_idr": 37507,
+        "reviews_count": 2,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": false
+      }
+    ]
+  },
+  {
+    "id": "eneba-persona-5-royal-cdkey",
+    "title": "Persona 5 Royal",
+    "platform": "Steam",
+    "category": "Redeem Code / CD-Key",
+    "selling_price_shopee_idr": 349900,
+    "target_margin_pct": 26.3,
+    "status": "active",
+    "selected_seller_id": "eneba-persona-5-royal-cdkey-eneba-seller",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 999,
+        "seller_id": "eneba-persona-5-royal-cdkey-eneba-seller",
+        "tier_desc": "Region GLOBAL Steam Key (CD-Key, bukan akun) | Can activate in Indonesia=true (ID_OK) | Schema.org InStock (IDR 210.125,92) • Rp 210.126 base IDR (+8% checkout fee -> Rp 227.000)",
+        "rating_pct": 99.8,
+        "risk_score": 0,
+        "tier_label": "🛡️ ENEBA CDKEY GLOBAL (0% HACKBACK)",
+        "profile_url": "https://www.eneba.com/steam-persona-5-royal-pc-steam-key-global?currency=IDR",
+        "seller_name": "Eneba Global • Steam",
+        "price_g2g_idr": 225000,
+        "reviews_count": 25000,
+        "delivery_speed": "Instant 0-Detik (CD-Key Global)",
+        "is_recommended": true
       }
     ]
   },
@@ -3397,6 +3619,143 @@
         "reviews_count": 50000,
         "delivery_speed": "Instant Gift Resmi Indonesia",
         "is_recommended": true
+      }
+    ]
+  },
+  {
+    "id": "g2g-schedule-i",
+    "title": "Schedule I",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 159900,
+    "target_margin_pct": 21.7,
+    "status": "active",
+    "selected_seller_id": "g2g-G1744405046296AF",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 10,
+        "seller_id": "g2g-G1744405046296AF",
+        "tier_desc": "0 Hours Played + Original Email (OGE) + Full Access + Instant Delivery 2x Verified (delivery_speed=instant, mode=[\"instant_inventory\"], delay=0m) | Title: \"Instant-[STEAM] Schedule I | Fresh 0H Played | Original Email(OGE) | Full Access\" ($5.89 USD / stok 10)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ 0H + INSTANT 2X VERIFIED",
+        "profile_url": "https://www.g2g.com/id/categories/schedule-i-accounts/offer/G1744405046296AF",
+        "seller_name": "qi122",
+        "price_g2g_idr": 110459,
+        "reviews_count": 16,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": true,
+        "is_sold_out": false,
+        "is_online": true,
+        "live_status": "live",
+        "live_synced_at": "2026-12-08T10:33:23.843Z"
+      },
+      {
+        "tier": "lowest_price",
+        "stock": 8,
+        "seller_id": "g2g-G1744699214978TW",
+        "tier_desc": "0 hours played + bound email + password + Instant Delivery 2x Verified | Title: \"Schedule/【Steam】New Account/0 hours played/secure/Can change password and bound email\" ($5.88 USD / stok 8)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ Backup 0H + Instant",
+        "profile_url": "https://www.g2g.com/id/categories/schedule-i-accounts/offer/G1744699214978TW",
+        "seller_name": "xunyou",
+        "price_g2g_idr": 110251,
+        "reviews_count": 202,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": false
+      },
+      {
+        "tier": "mid_level",
+        "stock": 100000,
+        "seller_id": "g2g-G1743783186778MH",
+        "tier_desc": "0H Played + Can Change Data + Email | Title: \"[STEAM] Schedule I | 0H Played | Can Change Data | Fast Delivery\" ($5.91 USD / stok 100000)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚖️ Backup 0H + Email",
+        "profile_url": "https://www.g2g.com/id/categories/schedule-i-accounts/offer/G1743783186778MH",
+        "seller_name": "CNLTeam",
+        "price_g2g_idr": 110834,
+        "reviews_count": 383,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": false
+      }
+    ]
+  },
+  {
+    "id": "g2g-sea-of-thieves",
+    "title": "Sea of Thieves",
+    "platform": "Steam",
+    "category": "Account - Private (Anti-Hackback)",
+    "selling_price_shopee_idr": 204900,
+    "target_margin_pct": 20.9,
+    "status": "active",
+    "selected_seller_id": "g2g-G1730808238518VV",
+    "sellers": [
+      {
+        "tier": "ultra_safe",
+        "stock": 100000,
+        "seller_id": "g2g-G1730808238518VV",
+        "tier_desc": "0H Played + Fresh Account + Can Change Data + Email + Password | Title: \"[STEAM] Sea of Thieves - 2025 | Standard Edition | 0H Played | Fresh Account | Can Change Data | Fast Delivery\" ($7.65 USD / stok 100000)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "🛡️ 0H + FULL EMAIL ACCESS",
+        "profile_url": "https://www.g2g.com/id/categories/steam-global-account/offer/G1730808238518VV",
+        "seller_name": "CNLTeam",
+        "price_g2g_idr": 143465,
+        "reviews_count": 17,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": true,
+        "is_sold_out": false,
+        "is_online": true,
+        "live_status": "live",
+        "live_synced_at": "2026-12-08T10:33:23.845Z"
+      },
+      {
+        "tier": "mid_level",
+        "stock": 99999,
+        "seller_id": "g2g-G1703405412520ES",
+        "tier_desc": "0H Played + Can Change Data + Email + Password | Title: \"[STEAM] Sea of Thieves - 2025 | 0H Played | Can Change Data | Fast Delivery\" ($7.46 USD / stok 99999)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚖️ Backup 0H + Email",
+        "profile_url": "https://www.g2g.com/id/categories/sea-of-thieves-account/offer/G1703405412520ES",
+        "seller_name": "CNLTeam",
+        "price_g2g_idr": 139902,
+        "reviews_count": 180,
+        "delivery_speed": "Fast Delivery (Manual ~10m)",
+        "is_recommended": false
+      },
+      {
+        "tier": "lowest_price",
+        "stock": 3,
+        "seller_id": "g2g-G1763965380208MW",
+        "tier_desc": "0 Hours + FULL Email Access + Auto/Instant Delivery 2x Verified | Title: \"Sea of Thieves--- Fresh Steam Account--(0 Hours)--FULL Email Access--Auto Delivery\" ($7.60 USD / stok 3)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ Backup 0H + Instant",
+        "profile_url": "https://www.g2g.com/id/categories/sea-of-thieves-account/offer/G1763965380208MW",
+        "seller_name": "Trader888",
+        "price_g2g_idr": 142527,
+        "reviews_count": 33,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": false
+      },
+      {
+        "tier": "lowest_price",
+        "stock": 9,
+        "seller_id": "g2g-G1744964430309DN",
+        "tier_desc": "0 hours played + bound email + Instant Delivery 2x Verified | Title: \"Sea of Thieves/【Steam】New Account/0 hours played/secure/Can change password and bound email\" ($8.07 USD / stok 9)",
+        "rating_pct": 100,
+        "risk_score": 0,
+        "tier_label": "⚡ Backup 0H + Instant",
+        "profile_url": "https://www.g2g.com/id/categories/sea-of-thieves-account/offer/G1744964430309DN",
+        "seller_name": "xunyou",
+        "price_g2g_idr": 151423,
+        "reviews_count": 14,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "is_recommended": false
       }
     ]
   },
