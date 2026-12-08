@@ -2806,8 +2806,8 @@
     "title": "Phasmophobia",
     "platform": "Steam",
     "category": "Account - Private (Anti-Hackback)",
-    "selling_price_shopee_idr": 117900,
-    "target_margin_pct": 15.2,
+    "selling_price_shopee_idr": 134900,
+    "target_margin_pct": 18.3,
     "status": "active",
     "selected_seller_id": "g2g-G1703406075799QC",
     "sellers": [
@@ -3014,6 +3014,23 @@
         "reviews_count": 8,
         "delivery_speed": "Instant Delivery (2x Verified)",
         "is_recommended": false
+      },
+      {
+        "seller_id": "g2g-G1769241166758YY",
+        "seller_name": "Trader888",
+        "tier": "lowest_price",
+        "tier_label": "⚡ 0H + INSTANT BACKUP",
+        "tier_desc": "Fresh Steam Account (0 Hours) + FULL Email Access + Auto Delivery ($2.65)",
+        "rating_pct": 100,
+        "reviews_count": 300,
+        "price_g2g_idr": 49697,
+        "delivery_speed": "Instant Delivery (2x Verified)",
+        "stock": 4,
+        "risk_score": 0,
+        "is_recommended": false,
+        "profile_url": "https://www.g2g.com/id/categories/project-zomboid-accounts/offer/G1769241166758YY",
+        "offer_id": "G1769241166758YY",
+        "live_status": "live"
       }
     ]
   },
