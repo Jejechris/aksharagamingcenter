@@ -34,8 +34,38 @@ export interface SystemAlertItem {
 }
 
 const KV_KEY = "system_alerts";
+const LAST_SCAN_KV_KEY = "system_alerts_last_scan_at";
 const MAX_ALERTS = 100;
 const DEDUPE_WINDOW_MS = 6 * 60 * 60 * 1000;
+
+export async function readLastAlertScanAt(): Promise<string | null> {
+  try {
+    const kv = await getKV(LAST_SCAN_KV_KEY);
+    if (typeof kv === "string" && kv.length > 0) return kv;
+  } catch {}
+  return null;
+}
+
+export async function saveLastAlertScanAt(iso: string): Promise<void> {
+  await setKV(LAST_SCAN_KV_KEY, iso).catch(() => {});
+}
+
+export async function resolveAlertsWhere(
+  predicate: (alert: SystemAlertItem) => boolean
+): Promise<number> {
+  const alerts = await readAlerts();
+  const nowIso = new Date().toISOString();
+  let count = 0;
+  const next = alerts.map((a) => {
+    if (!a.resolved && predicate(a)) {
+      count += 1;
+      return { ...a, resolved: true, resolved_at: nowIso };
+    }
+    return a;
+  });
+  if (count > 0) await writeAlerts(next);
+  return count;
+}
 
 function getFallbackFilePath(): string {
   return path.resolve(os.tmpdir(), "akshara_system_alerts.json");

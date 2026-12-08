@@ -163,11 +163,14 @@ export async function fetchG2GLiveOffer(offerIdOrUrl: string): Promise<G2GLiveOf
     const payload = json.payload;
 
     if (!payload) {
+      const code = Number(json?.code || 0);
+      const msgText = JSON.stringify(json?.messages || "");
+      const isNotFound = code === 4041 || /not found/i.test(msgText);
       return {
         offer_id: offerId,
         product_url: productUrl,
         seller_name: "Unknown",
-        status: "unknown",
+        status: isNotFound ? "delisted" : "unknown",
         is_sold_out: true,
         available_qty: 0,
         actual_qty: 0,
@@ -178,7 +181,7 @@ export async function fetchG2GLiveOffer(offerIdOrUrl: string): Promise<G2GLiveOf
         success_orders: 0,
         total_rating: 0,
         synced_at: now,
-        error: json.messages || "Empty payload from G2G SLS",
+        error: isNotFound ? undefined : json.messages || "Empty payload from G2G SLS",
       };
     }
 
@@ -192,8 +195,9 @@ export async function fetchG2GLiveOffer(offerIdOrUrl: string): Promise<G2GLiveOf
     const priceUsd = Number(payload.unit_price_in_usd ?? 0);
     let priceIdr = convertedIdr > 0 ? Math.round(convertedIdr) : 0;
     if (priceIdr === 0 && priceUsd > 0) {
-      // Fallback jika SLS tidak mengonversi IDR secara langsung
-      priceIdr = Math.ceil(priceUsd * 16850 * 1.045);
+      // Fallback ke kurs USD live jika SLS tidak mengembalikan konversi IDR
+      const liveFx = await fetchUsdToIdrRate();
+      priceIdr = Math.ceil(priceUsd * liveFx * 1.02);
     }
 
     const rawTitle = typeof payload.title === "string" ? payload.title : undefined;
@@ -273,6 +277,7 @@ export async function syncCatalogWithG2GLive(catalog: any[]): Promise<{
 }> {
   const auditLogs: G2GAuditLogItem[] = [];
   let syncedCount = 0;
+  const fallbackFxRate = await fetchUsdToIdrRate();
   const auditTime = new Date().toLocaleTimeString("id-ID", {
     hour: "2-digit",
     minute: "2-digit",
@@ -333,7 +338,7 @@ export async function syncCatalogWithG2GLive(catalog: any[]): Promise<{
           seller.price_g2g_idr = livePriceIdr;
           seller.price_usd = liveData.price_usd;
         } else if (liveData.price_usd > 0) {
-          livePriceIdr = Math.ceil(liveData.price_usd * 16850 * 1.045);
+          livePriceIdr = Math.ceil(liveData.price_usd * fallbackFxRate * 1.02);
           seller.price_g2g_idr = livePriceIdr;
           seller.price_usd = liveData.price_usd;
         }
@@ -358,7 +363,7 @@ export async function syncCatalogWithG2GLive(catalog: any[]): Promise<{
         const qrisFee = Math.round(livePriceIdr * 0.007);
         const cogsNet = livePriceIdr + qrisFee;
         const sellingPrice = Number(game.selling_price_shopee_idr || 0);
-        const shopeeFee = Math.round(sellingPrice * 0.08) + 1000;
+        const shopeeFee = Math.round(sellingPrice * 0.08) + 1250;
         const netProfit = sellingPrice - cogsNet - shopeeFee;
         const netMargin = sellingPrice > 0 ? Math.round((netProfit / sellingPrice) * 1000) / 10 : 0;
 

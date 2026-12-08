@@ -83,6 +83,8 @@ export async function GET(req: NextRequest) {
     }> = [];
 
     for (const game of catalog) {
+      const gStatus = String(game.status || "active").toLowerCase();
+      if (gStatus === "archived" || gStatus === "paused") continue;
       for (const s of game.sellers || []) {
         const rawId = s.offer_id || extractG2GOfferId(s.profile_url);
         if (rawId) {

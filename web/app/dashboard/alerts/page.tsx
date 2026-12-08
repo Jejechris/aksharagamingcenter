@@ -20,7 +20,7 @@ import {
 
 interface AlertItem {
   id: string;
-  category: "PRICE_SPIKE" | "DISCOUNT_ENDED" | "STOCK_OUT" | "AUTO_PAUSED" | "TECH_INCIDENT";
+  category: "PRICE_SPIKE" | "DISCOUNT_ENDED" | "STOCK_OUT" | "AUTO_PAUSED" | "TECH_INCIDENT" | "INSTANT_MISMATCH_FAILOVER";
   severity: "critical" | "warning" | "info";
   title: string;
   message: string;
@@ -45,6 +45,7 @@ function formatRp(val?: number) {
 
 export default function PriceAndIncidentGuardPage() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [lastScanAt, setLastScanAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
@@ -66,6 +67,7 @@ export default function PriceAndIncidentGuardPage() {
         const json = await res.json();
         const list: AlertItem[] = Array.isArray(json.alerts) ? json.alerts : [];
         setAlerts(list);
+        if (json.lastScanAt) setLastScanAt(String(json.lastScanAt));
         const initPrices: Record<string, number> = {};
         for (const a of list) {
           if (a.recommended_selling_price_idr && a.id) {
@@ -95,6 +97,7 @@ export default function PriceAndIncidentGuardPage() {
       });
       const json = await res.json();
       if (res.ok) {
+        if (json.lastScanAt) setLastScanAt(String(json.lastScanAt));
         if (Array.isArray(json.alerts)) {
           setAlerts(json.alerts);
           const nextPrices: Record<string, number> = {};
@@ -273,6 +276,11 @@ export default function PriceAndIncidentGuardPage() {
             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-semibold uppercase">
               Circuit Breaker
             </span>
+            {lastScanAt && (
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600">
+                Auto-Scan 15m • {new Date(lastScanAt).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" })}
+              </span>
+            )}
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Antrean peringatan perubahan harga supplier, diskon habis, auto-pause Storefront, dan insiden teknis real-time.
